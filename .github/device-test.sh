@@ -187,6 +187,12 @@ P=$(adb shell pidof $PKG); adb shell kill -9 $P; sleep 10; say "ringing after th
 go "alarm"; shot v17-ringing 4
 adb shell input keyevent 4; adb shell input keyevent 4; shot v17-ringing-back 2
 say "ringing after Back: $(svc AlarmService)"
+# shaking must not count; ten metres of steps must, and then the puzzle still has to be solved
+jolt() { adb emu sensor set acceleration 0:$1:0 >/dev/null; }
+for i in $(seq 1 20); do jolt 34; jolt 2; done; jolt 9.81; shot v17-shaken 1
+say "ringing after shaking: $(svc AlarmService)"
+for i in $(seq 1 24); do jolt 14.5; sleep 0.22; jolt 9.6; sleep 0.33; done; jolt 9.81; shot v17-walked 2
+say "ringing after the walk, before the puzzle: $(svc AlarmService)"
 for n in 1 2 3 4 5 6 7 8 9; do
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > /tmp/ui.xml
   xy=$(python3 -c "

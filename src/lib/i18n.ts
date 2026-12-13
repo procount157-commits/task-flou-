@@ -265,8 +265,8 @@ const ar = {
   alarm: {
     title: 'المنبّه', add: 'منبّه جديد', sound: 'صوت المنبّه', sounds: { ambulance: '🚑 إسعاف', whistle: '📣 صفير', wail: '🚨 صافرة إنذار', police: '🚓 شرطة', klaxon: '📯 بوق', beeper: '⏰ منبّه رقمي', buzzer: '🔊 طنّان خشن', bell: '🔔 جرس مدرسة', alert: '☢️ إنذار طوارئ' },
     deviceTone: '🎵 نغمة من الهاتف', builtIn: 'العودة للأصوات الجاهزة', lockNote: 'المنبّه يرنّ بلا توقف حتى والشاشة مقفلة، ويظهر فوق شاشة القفل، ولا يسكت إلا بإنهاء التحدي.',
-    challenge: 'طريقة الإيقاف', ch: { puzzles: 'ألغاز متنوعة', both: 'امشِ ثم حُلّ الألغاز', steps: 'امشِ 10 أمتار', math: 'مسائل حسابية' }, empty: 'لا منبّهات بعد', everyDay: 'كل يوم',
-    ringing: 'استيقظ!', walk: 'امشِ لإيقاف المنبّه', stepsLeft: 'خطوة متبقية', mathLeft: 'مسائل متبقية', wrong: 'إجابة خاطئة — مسألة إضافية', test: 'جرّب الآن',
+    challenge: 'طريقة الإيقاف', ch: { both: 'امشِ 10 أمتار ثم الألغاز', steps: 'امشِ 10 أمتار فقط', puzzles: 'ألغاز فقط', math: 'مسائل حسابية' }, empty: 'لا منبّهات بعد', everyDay: 'كل يوم',
+    ringing: 'استيقظ!', walk: 'قم وامشِ 10 أمتار', metresLeft: 'متر متبقٍ', walkHow: 'احمل الهاتف وامشِ مشياً عادياً، كل خطوة تُحسب', noShaking: 'الهزّ لا يُحسب — قم وامشِ فعلاً', stepsLeft: 'خطوة متبقية', mathLeft: 'مسائل متبقية', wrong: 'إجابة خاطئة — مسألة إضافية', test: 'جرّب الآن',
     stopped: 'أحسنت! توقف المنبّه', labels: ['الاستيقاظ', 'صلاة الفجر', 'العمل', 'الدواء', 'النوم'], label: 'الاسم', preview: 'استمع',
     note: 'يرن المنبّه بإشعار يتكرر كل دقيقة حتى تفتح التطبيق وتنهي التحدي. اسمح بالإشعارات والمنبّهات الدقيقة من إعدادات الهاتف.',
   },
@@ -674,8 +674,8 @@ const en: Translations = {
   alarm: {
     title: 'Alarm', add: 'New alarm', sound: 'Alarm sound', sounds: { ambulance: '🚑 Ambulance', whistle: '📣 Whistle', wail: '🚨 Siren wail', police: '🚓 Police', klaxon: '📯 Klaxon', beeper: '⏰ Digital beeper', buzzer: '🔊 Harsh buzzer', bell: '🔔 School bell', alert: '☢️ Emergency alert' },
     deviceTone: '🎵 A tone from the phone', builtIn: 'Back to the built-in sounds', lockNote: 'The alarm rings without stopping even with the screen locked, shows over the lock screen, and only goes quiet when the challenge is done.',
-    challenge: 'How to stop it', ch: { puzzles: 'Mixed puzzles', both: 'Walk, then puzzles', steps: 'Walk 10 metres', math: 'Sums' }, empty: 'No alarms yet', everyDay: 'Every day',
-    ringing: 'Wake up!', walk: 'Walk to stop the alarm', stepsLeft: 'steps left', mathLeft: 'problems left', wrong: 'Wrong — one more problem', test: 'Try it now',
+    challenge: 'How to stop it', ch: { both: 'Walk 10 m, then puzzles', steps: 'Walk 10 m only', puzzles: 'Puzzles only', math: 'Sums' }, empty: 'No alarms yet', everyDay: 'Every day',
+    ringing: 'Wake up!', walk: 'Get up and walk 10 metres', metresLeft: 'metres left', walkHow: 'Hold the phone and walk normally; every step counts', noShaking: 'Shaking does not count — get up and walk', stepsLeft: 'steps left', mathLeft: 'problems left', wrong: 'Wrong — one more problem', test: 'Try it now',
     stopped: 'Well done! Alarm stopped', labels: ['Wake up', 'Fajr prayer', 'Work', 'Medicine', 'Sleep'], label: 'Name', preview: 'Listen',
     note: 'The alarm rings as a notification repeated every minute until you open the app and finish the challenge. Allow notifications and exact alarms in the phone settings.',
   },

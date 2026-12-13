@@ -65,7 +65,7 @@ function Ringing({ alarm, onStop }: { alarm: Alarm; onStop: (seconds: number) =>
   return <PuzzleRun rules={alarmRules(alarm)} heading={`${alarm.time}${alarm.label ? ` · ${alarm.label}` : ''}`} onDone={onStop} />;
 }
 
-const FRESH: Omit<Alarm, 'id'> = { time: '06:00', days: [], sound: 'ambulance', challenge: 'puzzles', puzzles: PUZZLE_KINDS, rounds: 3, level: 2, enabled: true };
+const FRESH: Omit<Alarm, 'id'> = { time: '06:00', days: [], sound: 'ambulance', challenge: 'both', puzzles: PUZZLE_KINDS, rounds: 2, level: 2, enabled: true };
 
 function Editor({ initial, onClose, onSave, onListen }: { initial: Partial<Alarm> | null; onClose: () => void; onSave: (a: Omit<Alarm, 'id'>) => void; onListen: (s: Alarm['sound']) => void }) {
   const c = useTheme();

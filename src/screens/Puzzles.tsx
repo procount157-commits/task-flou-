@@ -1,11 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useKeepAwake } from 'expo-keep-awake';
 import { Accelerometer } from 'expo-sensors';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeInDown, ZoomIn, interpolateColor, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AlarmRules, Puzzle, PuzzleKind, makePuzzle, nextKind, slideMove, slideSolved } from '@/core/puzzles';
+import { AlarmRules, PUZZLE_KINDS, Puzzle, PuzzleKind, makePuzzle, nextKind, slideMove, slideSolved } from '@/core/puzzles';
+import { GOAL_METRES, metresWalked, walkDone, walkSample, walkStart } from '@/core/walk';
 import { useLang } from '@/ctx/Lang';
 import { duckAlarm } from '@/lib/phonelock';
 import { OUT, Tap, haptic } from '@/ui/motion';
@@ -255,55 +257,70 @@ function Odd({ p, size, onSolved, onWrong }: Play<'odd'>) {
 
 const BOARDS: { [K in PuzzleKind]: React.ComponentType<Play<K>> } = { math: Choices as any, series: Choices as any, memory: Memory, simon: Simon, order: Order, slide: Slide, word: Word, odd: Odd };
 
-const STEPS = 16; // about ten metres of walking
-function Walk({ onDone }: { onDone: () => void }) {
-  const { t } = useLang();
-  const [steps, setSteps] = useState(0);
-  // A step is a spike in total acceleration after it has settled back near 1 g.
+/** Ten metres on foot, counted step by step; `onMissing` when this phone has no motion sensor. */
+function Walk({ onDone, onMissing }: { onDone: () => void; onMissing: () => void }) {
+  const { t, dir } = useLang();
+  const state = useRef(walkStart());
+  const [shown, setShown] = useState({ metres: 0, shaking: false });
+  const over = useRef(false);
   useEffect(() => {
-    let armed = true;
-    let last = 0;
     let live = true;
     let sub: { remove: () => void } | undefined;
     Accelerometer.isAvailableAsync().then((ok) => {
       if (!live) return;
-      // a phone without the sensor goes straight on to the puzzles
-      if (!ok) return onDone();
-      Accelerometer.setUpdateInterval(60);
+      if (!ok) return onMissing();
+      Accelerometer.setUpdateInterval(50);
       sub = Accelerometer.addListener(({ x, y, z }) => {
-        const g = Math.sqrt(x * x + y * y + z * z);
-        const now = Date.now();
-        if (armed && g > 1.22 && now - last > 280) {
-          armed = false;
-          last = now;
-          setSteps((s) => s + 1);
-        } else if (g < 1.06) armed = true;
+        if (over.current) return;
+        const was = state.current;
+        const now = walkSample(was, Math.sqrt(x * x + y * y + z * z), Date.now());
+        state.current = now;
+        // twenty readings a second, but the screen is redrawn only when there is something new to say
+        if (now.steps === was.steps && now.shaking === was.shaking) return;
+        setShown({ metres: metresWalked(now), shaking: now.shaking });
+        if (now.steps > was.steps) {
+          haptic.tap();
+          duckAlarm(true);
+        }
+        if (walkDone(now)) {
+          over.current = true;
+          setTimeout(onDone, 450);
+        }
       });
-    }).catch(() => live && onDone());
+    }).catch(() => live && onMissing());
     return () => {
       live = false;
       sub?.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const left = Math.max(0, Math.ceil(GOAL_METRES - shown.metres));
+  const way = useSharedValue(0);
   useEffect(() => {
-    if (steps >= STEPS) onDone();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [steps >= STEPS]);
+    way.value = withTiming(shown.metres / GOAL_METRES, { duration: 450, easing: OUT });
+  }, [shown.metres, way]);
+  const bar = useAnimatedStyle(() => ({ width: `${way.value * 100}%` }));
   return (
-    <View style={{ alignItems: 'center', gap: 10 }}>
-      <Ionicons name="walk" size={56} color={WHITE} />
-      <Text style={{ color: WHITE, fontSize: 20, fontWeight: '700' }}>{t.alarm.walk}</Text>
-      <Text style={{ color: WHITE, fontSize: 72, fontWeight: '700' }}>{Math.max(0, STEPS - steps)}</Text>
-      <Text style={{ color: WHITE, fontSize: 16 }}>{t.alarm.stepsLeft}</Text>
+    <View style={{ alignItems: 'center', gap: 12, alignSelf: 'stretch' }}>
+      <Text style={{ color: WHITE, fontSize: 24, fontWeight: '700', textAlign: 'center' }}>{t.alarm.walk}</Text>
+      <Text style={{ color: WHITE, fontSize: 104, lineHeight: 150, fontWeight: '700' }}>{left}</Text>
+      <Text style={{ color: WHITE, fontSize: 18 }}>{t.alarm.metresLeft}</Text>
+      <View style={{ alignSelf: 'stretch', marginTop: 18, direction: dir }}>
+        <View style={{ height: 10, borderRadius: 5, backgroundColor: LINE, overflow: 'hidden' }}><Animated.View style={[{ height: 10, borderRadius: 5, backgroundColor: '#ffd27a' }, bar]} /></View>
+      </View>
+      <Text style={{ color: shown.shaking ? '#ffd27a' : 'rgba(255,255,255,0.8)', fontSize: 15, textAlign: 'center', minHeight: 50 }}>{shown.shaking ? t.alarm.noShaking : t.alarm.walkHow}</Text>
     </View>
   );
 }
 
 /** Plays the alarm's rules out: the walk if asked for, then puzzle after puzzle until the last is solved. */
-export function PuzzleRun({ rules, heading, onDone, onQuit }: { rules: AlarmRules; heading?: string; onDone: (seconds: number) => void; onQuit?: () => void }) {
+export function PuzzleRun({ rules: asked, heading, onDone, onQuit }: { rules: AlarmRules; heading?: string; onDone: (seconds: number) => void; onQuit?: () => void }) {
   const { t, lang, dir } = useLang();
   const { width, height } = useWindowDimensions();
+  // the screen must not go dark halfway down the corridor
+  useKeepAwake();
+  // without a motion sensor the walk cannot be proved, so puzzles take its place and nothing stops for free
+  const [rules, setRules] = useState(asked);
   const insets = useSafeAreaInsets();
   const size = Math.min(width - 56, height * 0.46, 380);
   const started = useRef(Date.now());
@@ -319,7 +336,7 @@ export function PuzzleRun({ rules, heading, onDone, onQuit }: { rules: AlarmRule
     kind.current = nextKind(rules.kinds, kind.current, Math.random);
     return makePuzzle(kind.current, rules.level, Math.random, lang);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [turn]);
+  }, [turn, rules]);
 
   const sky = useSharedValue(0);
   const shake = useSharedValue(0);
@@ -350,6 +367,13 @@ export function PuzzleRun({ rules, heading, onDone, onQuit }: { rules: AlarmRule
     if (!rules.kinds.length) return finish();
     setWalking(false);
   };
+  const noSensor = () => {
+    if (!rules.kinds.length) {
+      setRules({ ...rules, walk: false, kinds: PUZZLE_KINDS, rounds: 3 });
+      setNeeded(3);
+    }
+    setWalking(false);
+  };
 
   const Board = puzzle ? (BOARDS[puzzle.kind] as React.ComponentType<any>) : null;
   const over = round >= needed && !walking;
@@ -364,7 +388,7 @@ export function PuzzleRun({ rules, heading, onDone, onQuit }: { rules: AlarmRule
       </View>
       {heading ? <Text style={{ color: WHITE, fontSize: 30, fontWeight: '700', textAlign: 'center', marginTop: 18 }}>{heading}</Text> : null}
       <Animated.View style={[{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 22 }, jolt]}>
-        {walking ? <Walk onDone={walked} /> : puzzle && Board && !over ? (
+        {walking ? <Walk onDone={walked} onMissing={noSensor} /> : puzzle && Board && !over ? (
           <Animated.View key={turn} entering={FadeInDown.duration(320)} style={{ alignItems: 'center', gap: 22, alignSelf: 'stretch' }}>
             <View style={{ gap: 4, alignItems: 'center' }}>
               <Text style={{ color: WHITE, fontSize: 22, fontWeight: '700', textAlign: 'center' }}>{t.puzzle.how[puzzle.kind]}</Text>
@@ -374,7 +398,7 @@ export function PuzzleRun({ rules, heading, onDone, onQuit }: { rules: AlarmRule
           </Animated.View>
         ) : <Animated.View entering={ZoomIn.duration(320)}><Ionicons name="sunny" size={96} color="#ffd27a" /></Animated.View>}
       </Animated.View>
-      {!onQuit ? <Text style={{ color: 'rgba(255,255,255,0.72)', fontSize: 12, textAlign: 'center' }}>{t.puzzle.quiet}</Text> : null}
+      {!onQuit && !walking ? <Text style={{ color: 'rgba(255,255,255,0.72)', fontSize: 12, textAlign: 'center' }}>{t.puzzle.quiet}</Text> : null}
     </Animated.View>
   );
 }

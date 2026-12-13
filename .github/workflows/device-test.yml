@@ -60,7 +60,7 @@ jobs:
               {'id': 't3', 'title': 'مهمة ثالثة', 'date': day, 'priority': 'low', 'completed': False, 'created_date': now, 'updated_date': now, 'created_by_id': 'u_test'},
             ],
             'kv:gcal:setup': True,
-            'kv:alarms': [{'id': 'a9', 'time': '05:00', 'days': [], 'sound': 'bell', 'challenge': 'puzzles', 'puzzles': ['order'], 'rounds': 1, 'level': 1, 'enabled': True, 'label': 'wake'}],
+            'kv:alarms': [{'id': 'a9', 'time': '05:00', 'days': [], 'sound': 'bell', 'challenge': 'both', 'puzzles': ['order'], 'rounds': 1, 'level': 1, 'enabled': True, 'label': 'wake'}],
           }
           for k, v in rows.items():
               con.execute('INSERT INTO catalystLocalStorage VALUES (?, ?)', (k, json.dumps(v)))
