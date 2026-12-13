@@ -1,6 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 
 import { logError } from './errlog';
+import type { MuseQuestion } from './museBank';
 import type { Alarm } from './types';
 
 type PhoneLockNative = {
@@ -30,6 +31,13 @@ type PhoneLockNative = {
   setWidget?(json: string): void;
   takeWidgetDone?(): string;
   closeHourly?(): void;
+  currentMuse?(): string;
+  startFocus?(minutes: number): void;
+  stopFocus?(): void;
+  focusEndsAt?(): number;
+  health?(): string;
+  openHealth?(what: string): boolean;
+  duckAlarm?(on: boolean): void;
   scheduleAlarm(code: number, atMillis: number, id: string, sound: string, label: string): void;
   clearAlarms(): void;
   startRinging(id: string, sound: string, label: string): void;
@@ -86,14 +94,14 @@ export function syncLockSchedules(list: LockSchedule[]) {
 }
 
 /* ───────── hourly question card ───────── */
-export type HourlyStep = { q: string; input: boolean; choices: string[] };
+// Everything the phone needs to ask by itself while the app is closed: the bank of questions, the labels
+// on the card and the timer, and how many hours apart to ask.
 export type HourlyCard = {
-  title: string; lines: string[]; questions: string[]; quotes: string[]; goal?: string; tap: string;
-  // the session asked inside the notification, and how the phone reaches the AI for its closing reading
-  steps?: HourlyStep[]; typeLabel?: string; replyLabel?: string; voiceLabel?: string; doneTitle?: string; analyzing?: string; system?: string;
-  ai?: { url: string; key: string; model: string }[];
+  title: string; muse: MuseQuestion[]; goal?: string; every: number;
+  hint: string; writeLabel: string; saveLabel: string; voiceLabel: string; okLabel: string; minutes: string;
+  timerAsk: string; timerTitle: string; timerBody: string; timerOn: string; timerDone: string; timerDoneBody: string;
 };
-export type HourlyAnswered = { date: string; time: string; answers: { q: string; a: string }[]; insight?: string };
+export type HourlyAnswered = { date: string; time: string; answers: { q: string; a: string }[]; insight?: string; thought?: boolean };
 export const hourlyCardAvailable = !!native && typeof native.setHourly === 'function';
 export const setHourlyCard = (enabled: boolean, fromHour: number, toHour: number, card: HourlyCard) =>
   safe((m) => (m.setHourly(enabled, fromHour, toHour, JSON.stringify(card)), true), false);
@@ -101,6 +109,24 @@ export const showHourlyCard = () => safe((m) => (m.showHourly(), true), false);
 export const takeHourlyAnswers = (): HourlyAnswered[] =>
   safe((m) => (typeof m.takeHourly === 'function' ? JSON.parse(m.takeHourly() || '[]') : []), []);
 export const closeHourly = () => safe((m) => m.closeHourly?.(), undefined);
+export const currentMuse = () => safe((m) => { const s = m.currentMuse?.(); return s ? (JSON.parse(s) as { q: string; time: string }) : null; }, null);
+
+/* ───────── focus timer ───────── */
+export const focusAvailable = !!native && typeof native.startFocus === 'function';
+export const startFocus = (minutes: number) => safe((m) => m.startFocus?.(minutes), undefined);
+export const stopFocus = () => safe((m) => m.stopFocus?.(), undefined);
+export const focusEndsAt = () => safe((m) => m.focusEndsAt?.() ?? 0, 0);
+
+/* ───────── what the phone allows in the background ───────── */
+export type Health = {
+  maker: string; model: string; sdk: number; battery: boolean; overlay: boolean; exact: boolean; notify: boolean; fullScreen: boolean;
+  autostart: boolean; running: boolean; enabled: boolean; nextAt: number; lastFired: number; serviceError: string;
+};
+export type HealthPage = 'battery' | 'overlay' | 'exact' | 'fullScreen' | 'notify' | 'autostart';
+export const phoneHealth = () => safe((m) => (m.health ? (JSON.parse(m.health()) as Health) : null), null);
+export const openHealth = (what: HealthPage) => safe((m) => m.openHealth?.(what) ?? false, false);
+
+export const duckAlarm = (on: boolean) => safe((m) => m.duckAlarm?.(on), undefined);
 
 /* ───────── ringing alarm ───────── */
 

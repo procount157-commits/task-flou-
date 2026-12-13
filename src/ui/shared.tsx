@@ -1,14 +1,16 @@
+import { Ionicons } from '@expo/vector-icons';
 import { AudioModule, RecordingPresets, createAudioPlayer, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Platform, Pressable, View, useWindowDimensions } from 'react-native';
 
 import { Btn, Card, IconBtn, Input, Row, Txt, notice } from './kit';
 import { PALETTE, useLang, useTheme } from '@/ctx/Lang';
 import { addDays, parse, today, ymd } from '@/lib/dates';
 import { NoKeyError, TranscribeAudio, UploadFile } from '@/lib/integrations';
 import { pick } from '@/lib/logic';
+import { Tap } from '@/ui/motion';
 import { Text } from '@/ui/text';
 
 /* ───────── DaysPicker ───────── */
@@ -168,7 +170,7 @@ export function RewardPicker({ value, onChange }: { value: RewardValue; onChange
 /* ───────── VoiceToText ───────── */
 // Mic button: record → keep the file → transcribe → hand the text (and the recording's URI) back.
 // `autoStart` begins recording as soon as the button appears; `big` draws the large round microphone.
-export function VoiceToText({ onText, compact, autoStart, big, fab }: { onText: (text: string, audioUri: string) => void; compact?: boolean; autoStart?: boolean; big?: boolean; fab?: boolean }) {
+export function VoiceToText({ onText, compact, autoStart, big, fab, round }: { onText: (text: string, audioUri: string) => void; compact?: boolean; autoStart?: boolean; big?: boolean; fab?: boolean; round?: boolean }) {
   const { t, lang } = useLang();
   const c = useTheme();
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
@@ -211,6 +213,14 @@ export function VoiceToText({ onText, compact, autoStart, big, fab }: { onText: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // a plain round microphone that sits inside a writing field
+  if (round)
+    return (
+      <Tap onPress={state === 'recording' ? stop : start} disabled={state === 'busy'} feel="tap" give={0.88} accessibilityRole="button" accessibilityLabel={state === 'recording' ? t.c.stopRecord : t.c.record}
+        style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: state === 'recording' ? c.danger : c.primary }}>
+        {state === 'busy' ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name={state === 'recording' ? 'stop' : 'mic'} size={21} color="#fff" />}
+      </Tap>
+    );
   // the round button that floats over every screen
   if (fab)
     return (

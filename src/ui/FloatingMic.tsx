@@ -9,6 +9,7 @@ import { db } from '@/lib/db';
 import { autoSyncTask } from '@/lib/devicecal';
 import { logError } from '@/lib/errlog';
 import { InvokeLLM } from '@/lib/integrations';
+import { addThought, removeThought } from '@/lib/journal';
 import { parseTask } from '@/lib/nlp';
 import { VoiceToText, useUndo } from '@/ui/shared';
 
@@ -62,21 +63,15 @@ export function FloatingMic() {
       const made = await db.create('BrainstormIdea', { title: clean.slice(0, 80), content: clean.length > 80 ? clean : undefined, category: 'idea', tags: [], starred: false });
       undo(`💡 ${t.mic.idea}`, () => db.remove('BrainstormIdea', made.id));
     } else if (r.type === 'journal') {
-      const existing = (await db.list('JournalEntry')).find((j) => j.date === day);
-      if (existing) {
-        await db.update('JournalEntry', existing.id, { content: [existing.content, clean].filter(Boolean).join('\n\n') });
-        undo(`📔 ${t.mic.journal}`, () => db.restore('JournalEntry', [existing]));
-      } else {
-        const made = await db.create('JournalEntry', { date: day, content: clean });
-        undo(`📔 ${t.mic.journal}`, () => db.remove('JournalEntry', made.id));
-      }
+      const id = await addThought(day, { text: clean, source: 'mic' });
+      undo(`📔 ${t.mic.journal}`, () => removeThought(day, id));
     } else if (r.type === 'goal_value') {
       const g = (await db.list('Goal')).find((x) => x.id === r.goal_id)!;
       const log = [...(g.value_log ?? []).filter((x) => x.date !== day), { date: day, value: r.value! }];
       await db.update('Goal', g.id, { current_value: r.value, value_log: log });
       undo(`🎯 ${g.title}: ${r.value}`, () => db.restore('Goal', [g]));
     } else {
-      const made = await db.create('ActivityLog', { date: day, time: nowTime(), text: clean, dialog: [{ role: 'ai', text: t.checkin.notif.steps[0].q }, { role: 'me', text: clean }] });
+      const made = await db.create('ActivityLog', { date: day, time: nowTime(), text: clean, dialog: [{ role: 'ai', text: t.muse.card.title }, { role: 'me', text: clean }] });
       undo(`🕐 ${t.mic.hour}`, () => db.remove('ActivityLog', made.id));
     }
   };

@@ -56,9 +56,6 @@ taps() {
 shot() { sleep ${2:-3}; adb exec-out screencap -p > "out/step-$1.png"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml | grep -o 'text="[^"]*"' | sed 's/text="//;s/"$//' | grep -v '^$' > "out/step-$1.txt"; }
 go() { adb shell am start -W -a android.intent.action.VIEW -d "hayati:///$1" $PKG >/dev/null; sleep 5; }
 
-# v12: swipe, postpone, day view, goals, review, widget, reminders, floating mic
-go ""; shot tasks-0 2
-# finger swipes on a row: right finishes, left opens the postpone sheet
 row() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > /tmp/ui.xml; python3 - "$1" <<'PY'
 import re, sys, html
 want = sys.argv[1]
@@ -69,6 +66,11 @@ for m in re.finditer(r'<node [^>]*>', open('/tmp/ui.xml', encoding='utf-8').read
         print((b + d) // 2); break
 PY
 }
+
+if [ "$FULL" = 1 ]; then
+# v12: swipe, postpone, day view, goals, review, widget, reminders, floating mic
+go ""; shot tasks-0 2
+# finger swipes on a row: right finishes, left opens the postpone sheet
 y=$(row 'مهمة للسحب'); echo "swipe-right y=$y" >> out/steps.txt
 W=$(adb shell wm size | grep -o '[0-9]*x' | tail -1 | tr -d x); echo "screen width $W" >> out/steps.txt
 [ -n "$y" ] && adb shell input swipe $((W/10)) $y $((W*9/10)) $y 400
@@ -121,7 +123,8 @@ taps 'اعتمد الخطة'; shot jD-approved 20
 go "interview?goal=Lose%2010%20kg%20within%203%20months"; sleep 3; taps 'خسارة وزن محدد'; sleep 2; adb shell am force-stop $PKG; sleep 2
 go "interview?goal=Lose%2010%20kg%20within%203%20months"; shot jD-resumed 6
 
-# v14: the hourly question as a card over other apps. It must survive Back and Home and leave only when answered.
+fi
+
 # tapw looks in every window, because the card is not the focused one.
 tapw() {
   adb shell uiautomator dump --windows /sdcard/uiw.xml >/dev/null 2>&1
@@ -142,18 +145,61 @@ PY
   sleep 2
 }
 wshot() { sleep ${2:-3}; adb exec-out screencap -p > "out/step-$1.png"; adb shell uiautomator dump --windows /sdcard/uiw.xml >/dev/null 2>&1 && adb shell cat /sdcard/uiw.xml | grep -o 'text="[^"]*"' | sed 's/text="//;s/"$//' | grep -v '^$' > "out/step-$1.txt"; }
+
+say() { echo "$1" >> out/steps.txt; }
+svc() { adb shell dumpsys activity services $PKG | grep -c "ServiceRecord.*$1"; }
+sql() { adb shell "run-as $PKG cat databases/RKStorage" > /tmp/now.db; sqlite3 /tmp/now.db "$1"; }
+adb root; sleep 4; adb wait-for-device
 adb shell appops set $PKG SYSTEM_ALERT_WINDOW allow
+
+# v17 A: the hour's question. It asks over another app, demands nothing, and a written thought reaches the journal.
+go ""; sleep 8; shot v17-home 1
+say "clock running after launch: $(svc HourService)"
 adb shell input keyevent 3; sleep 2
 adb shell am broadcast -n $PKG/expo.modules.phonelock.HourlyReceiver
-wshot overlay-1 6
-adb shell input keyevent 4; adb shell input keyevent 3; wshot overlay-after-back-home 3
-tapw 'عمل مركز'; wshot overlay-2 3
-tapw 'مركز 🎯'; wshot overlay-3 3
-tapw 'قريب 🟢'; wshot overlay-4 3
-tapw 'الفشل'; wshot overlay-result 14
-wshot overlay-gone 34
-adb shell dumpsys window windows 2>/dev/null | grep -c "OverlayService\|type=APPLICATION_OVERLAY" >> out/steps.txt || true
-adb shell dumpsys notification --noredact 2>/dev/null | grep -E "hourly-card-2|sound=|notify_chime" | head -20 > out/channels.txt || true
+wshot v17-card 3
+tapw 'اكتب خاطرة'; sleep 1; adb shell input text 'thought%sfrom%sthe%scard'; wshot v17-card-writing 2
+tapw 'احفظ'; wshot v17-card-saved 2
+go "journal"; shot v17-journal 6
+say "thought in journal: $(sql "select value from catalystLocalStorage where key='db:JournalEntry'" | grep -c 'thought from the card')"
+# the same hour is asked once only
+adb shell input keyevent 3; adb shell am broadcast -n $PKG/expo.modules.phonelock.HourlyReceiver; wshot v17-not-twice 3
+go "phone"; shot v17-phone 3
+adb shell input swipe 160 560 160 120 300; adb shell input swipe 160 560 160 120 300; sleep 1
+tap 'جرّب الآن'; wshot v17-card-again 3
+tapw '15 د'; wshot v17-card-timer 2
+go "checkin"; shot v17-checkin 4
+adb shell dumpsys notification --noredact 2>/dev/null | grep -E "android.title=|chronometerCountDown|android.showChronometer" | head -20 > out/v17-notes.txt
+# left alone, the card goes by itself within a minute
+go "phone"; adb shell input swipe 160 560 160 120 300; adb shell input swipe 160 560 160 120 300; sleep 1; tap 'جرّب الآن'; sleep 62; wshot v17-card-gone 2
+# a battery saver kills the process: the clock must come back by itself
+adb shell input keyevent 3; sleep 1; P=$(adb shell pidof $PKG); adb shell kill -9 $P; sleep 12
+say "killed $P, back as: $(adb shell pidof $PKG) clock: $(svc HourService)"
+say "hour alarm-clock: $(adb shell dumpsys alarm | grep -c 'HourlyReceiver')"
+
+# v17 B: the alarm rings until its puzzle is solved
+go ""; sleep 2
+adb shell input keyevent 3
+adb shell am broadcast -n $PKG/expo.modules.phonelock.AlarmReceiver --es id a9 --es sound alarm_bell --es label wake
+sleep 3; say "ringing service: $(svc AlarmService)"
+adb shell media volume --stream 4 --set 1 >/dev/null 2>&1; sleep 4; say "alarm volume after turning it down: $(adb shell media volume --stream 4 --get 2>/dev/null | grep -o 'volume is.*')"
+P=$(adb shell pidof $PKG); adb shell kill -9 $P; sleep 10; say "ringing after the app was killed: $(svc AlarmService)"
+go "alarm"; shot v17-ringing 4
+adb shell input keyevent 4; adb shell input keyevent 4; shot v17-ringing-back 2
+say "ringing after Back: $(svc AlarmService)"
+for n in 1 2 3 4 5 6 7 8 9; do
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > /tmp/ui.xml
+  xy=$(python3 -c "
+import re
+for m in re.finditer(r'<node [^>]*>', open('/tmp/ui.xml',encoding='utf-8').read()):
+    k=m.group(0)
+    if ' text=\"$n\"' in k:
+        a,b,c,d=map(int,re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',k).groups()); print((a+c)//2,(b+d)//2); break")
+  [ -n "$xy" ] && adb shell input tap $xy; sleep 0.3
+done
+shot v17-awake 3; say "ringing after solving: $(svc AlarmService)"
+tap 'ابدأ يومي'; shot v17-day 3
+go "alarm"; tap 'منبّه جديد'; shot v17-editor 3; adb shell input keyevent 4
 
 adb shell dumpsys appwidget > out/appwidget.txt 2>&1
 grep -c "TasksWidget" out/appwidget.txt >> out/steps.txt || true

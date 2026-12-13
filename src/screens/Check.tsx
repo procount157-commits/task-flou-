@@ -7,24 +7,23 @@ import { AppState, Share, View } from 'react-native';
 import { useLang, useTheme } from '@/ctx/Lang';
 import { listWritableCalendars } from '@/lib/devicecal';
 import { LoggedError, clearErrors, getErrors } from '@/lib/errlog';
-import { InvokeLLM, TranscribeAudio, aiRoutes, getAI } from '@/lib/integrations';
+import { InvokeLLM, TranscribeAudio, getAI } from '@/lib/integrations';
 import { NotifyReport, initNotifications, notifyReport, testNotification } from '@/lib/notify';
-import { hourlyCard } from '@/lib/logic';
+import { hourlyCard } from '@/lib/muse';
+import { PhoneBanner } from './Phone';
 import { hourlyCardAvailable, isLockAdmin, lockAvailable, setHourlyCard, showHourlyCard } from '@/lib/phonelock';
-import { useEntity } from '@/lib/db';
 import { Btn, Card, Row, Screen, Section, Txt, notice } from '@/ui/kit';
 
 // A self-test: what the phone grants the app, what is booked, and what failed, in plain words.
 export default function Check() {
   const c = useTheme();
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [n, setN] = useState<NotifyReport | null>(null);
   const [calendars, setCalendars] = useState<number | null>(null);
   const [hasKey, setHasKey] = useState(false);
   const [aiState, setAiState] = useState('');
   const [errors, setErrors] = useState<LoggedError[]>([]);
   const [admin, setAdmin] = useState(false);
-  const goals = useEntity('Goal').items;
 
   const refresh = useCallback(async () => {
     setN(await notifyReport());
@@ -75,6 +74,7 @@ export default function Check() {
 
   return (
     <Screen>
+      <PhoneBanner />
       <Txt v="muted">{t.diag.intro}</Txt>
 
       <Card>
@@ -100,7 +100,7 @@ export default function Check() {
               notice(String((e as Error)?.message ?? e), t.diag.failed);
             }
           }} />
-          {hourlyCardAvailable ? <Btn title={t.diag.testCard} onPress={async () => { await initNotifications(); setHourlyCard(true, 0, 23, { ...hourlyCard(t, goals), ai: await aiRoutes() }); notice(showHourlyCard() ? t.diag.sent : t.diag.failed); }} /> : null}
+          {hourlyCardAvailable ? <Btn title={t.diag.testCard} onPress={async () => { await initNotifications(); setHourlyCard(true, 0, 23, await hourlyCard(t, lang)); notice(showHourlyCard() ? t.diag.sent : t.diag.failed); }} /> : null}
         </Card>
       </Section>
 

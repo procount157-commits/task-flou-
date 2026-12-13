@@ -18,14 +18,14 @@ import android.os.Build
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
-import androidx.core.app.NotificationCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
 
 /**
- * The hourly question: a large square card notification drawn here, posted at the top of every hour
- * inside the user's window. Each firing books the next one, so it keeps going while the app is closed.
+ * When the hour's question is due. The next one is booked as an alarm-clock alarm, the only kind that
+ * battery savers (XOS on Infinix above all) neither delay nor drop, and HourService counts down to the
+ * same moment; whichever gets there first asks, and the other finds the hour already asked.
  */
 object Hourly {
   const val PREFS = "hourly"
@@ -36,29 +36,75 @@ object Hourly {
   private const val SIZE = 1080
   private const val MARGIN = 84f
 
+  fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+  fun payload(context: Context): JSONObject =
+    try { JSONObject(prefs(context).getString("payload", "{}") ?: "{}") } catch (e: Exception) { JSONObject() }
+
   private fun alarmIntent(context: Context): PendingIntent =
     PendingIntent.getBroadcast(context, ALARM_CODE, Intent(context, HourlyReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-  fun isEnabled(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("enabled", false)
+  fun openApp(context: Context, url: String, code: Int): PendingIntent {
+    val open = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+      .setPackage(context.packageName)
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    return PendingIntent.getActivity(context, code, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+  }
 
-  fun scheduleNext(context: Context) {
-    val next = Calendar.getInstance().apply {
-      add(Calendar.HOUR_OF_DAY, 1)
+  fun isEnabled(context: Context): Boolean = prefs(context).getBoolean("enabled", false)
+
+  /** The next top-of-the-hour inside the user's window that falls on their chosen interval. */
+  fun nextAt(context: Context, after: Long = System.currentTimeMillis()): Long {
+    val p = prefs(context)
+    val from = p.getInt("from", 7)
+    val to = p.getInt("to", 23)
+    val every = payload(context).optInt("every", 1).coerceIn(1, 6)
+    val at = Calendar.getInstance().apply {
+      timeInMillis = after
       set(Calendar.MINUTE, 0)
       set(Calendar.SECOND, 0)
       set(Calendar.MILLISECOND, 0)
     }
+    for (i in 0 until 49) {
+      at.add(Calendar.HOUR_OF_DAY, 1)
+      val hour = at.get(Calendar.HOUR_OF_DAY)
+      if (hour in from..to && (hour - from) % every == 0) return at.timeInMillis
+    }
+    return after + 60 * 60_000L
+  }
+
+  fun scheduleNext(context: Context) {
+    val at = nextAt(context)
     val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
     val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
     if (exact) {
-      alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.timeInMillis, alarmIntent(context))
+      alarms.setAlarmClock(AlarmManager.AlarmClockInfo(at, openApp(context, "hayati://checkin", ALARM_CODE + 2)), alarmIntent(context))
     } else {
-      alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.timeInMillis, alarmIntent(context))
+      alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarmIntent(context))
     }
+    prefs(context).edit().putLong("nextAt", at).apply()
   }
 
   fun cancel(context: Context) {
     (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(alarmIntent(context))
+    prefs(context).edit().remove("nextAt").apply()
+  }
+
+  /** Asks this hour's question once. Outside the chosen hours it stays quiet unless [force] is set. */
+  @Synchronized
+  fun fire(context: Context, force: Boolean) {
+    val p = prefs(context)
+    val now = Calendar.getInstance()
+    val hour = now.get(Calendar.HOUR_OF_DAY)
+    if (!force) {
+      val every = payload(context).optInt("every", 1).coerceIn(1, 6)
+      val from = p.getInt("from", 7)
+      if (hour !in from..p.getInt("to", 23) || (hour - from) % every != 0) return
+      val stamp = now.get(Calendar.YEAR) * 100_000 + now.get(Calendar.DAY_OF_YEAR) * 100 + hour
+      if (p.getInt("firedHour", 0) == stamp) return
+      p.edit().putInt("firedHour", stamp).apply()
+    }
+    p.edit().putLong("lastFired", System.currentTimeMillis()).apply()
+    Muse.start(context)
   }
 
   /** A high-importance channel with the app's own loud chime and a strong vibration. */
@@ -72,64 +118,6 @@ object Hourly {
     channel.vibrationPattern = longArrayOf(0, 350, 150, 350, 150, 500)
     channel.lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
     return channel
-  }
-
-  private fun pick(list: JSONArray?, index: Int): String = if (list == null || list.length() == 0) "" else list.optString(index % list.length())
-
-  /** Posts the card. Outside the chosen hours it stays quiet unless [force] is set (the test button). */
-  fun show(context: Context, force: Boolean) {
-    val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    val now = Calendar.getInstance()
-    val hour = now.get(Calendar.HOUR_OF_DAY)
-    if (!force && (hour < prefs.getInt("from", 7) || hour > prefs.getInt("to", 23))) return
-
-    val payload = try { JSONObject(prefs.getString("payload", "{}") ?: "{}") } catch (e: Exception) { JSONObject() }
-    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      manager.createNotificationChannel(loudChannel(context, CHANNEL, "Hourly question"))
-    }
-    // the questions are answered inside the notification itself when the app sent them
-    if ((payload.optJSONArray("steps")?.length() ?: 0) > 0) {
-      HourlySession.start(context)
-      return
-    }
-    val title = payload.optString("title", "What are you doing now?")
-    val lines = payload.optJSONArray("lines")
-    // a different deep question and quote each hour of each day
-    val turn = hour + now.get(Calendar.DAY_OF_YEAR) * 7
-    val question = pick(payload.optJSONArray("questions"), turn)
-    val quote = pick(payload.optJSONArray("quotes"), turn)
-    val goal = payload.optString("goal", "")
-    val tap = payload.optString("tap", "")
-    val time = String.format("%02d:00", hour)
-
-    val card = drawCard(context, time, title, lines, question, goal, quote, tap)
-
-    val open = Intent(Intent.ACTION_VIEW, Uri.parse("hayati://checkin?auto=1"))
-      .setPackage(context.packageName)
-      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-    val tapIntent = PendingIntent.getActivity(context, ALARM_CODE + 1, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-
-    val text = listOf(question, quote).filter { it.isNotEmpty() }.joinToString(" — ")
-    val notification = NotificationCompat.Builder(context, CHANNEL)
-      .setSmallIcon(android.R.drawable.ic_popup_reminder)
-      .setContentTitle("$time · $title")
-      .setContentText(text)
-      .setLargeIcon(card)
-      .setStyle(NotificationCompat.BigPictureStyle().bigPicture(card).bigLargeIcon(null as Bitmap?).setSummaryText(text))
-      .setPriority(NotificationCompat.PRIORITY_MAX)
-      .setCategory(NotificationCompat.CATEGORY_REMINDER)
-      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-      .setColor(0xFF4772FA.toInt())
-      .setOngoing(true)
-      .setAutoCancel(true)
-      .setContentIntent(tapIntent)
-      .build()
-    try {
-      manager.notify(NOTIFICATION_ID, notification)
-    } catch (e: SecurityException) {
-      // notifications are not allowed; the app's check screen reports this to the user
-    }
   }
 
   fun face(context: Context, file: String, fallback: Typeface): Typeface =

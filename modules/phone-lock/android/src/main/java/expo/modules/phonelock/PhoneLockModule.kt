@@ -118,13 +118,14 @@ class PhoneLockModule : Module() {
         .putString("payload", payload)
         .apply()
       if (enabled) Hourly.scheduleNext(context) else Hourly.cancel(context)
+      HourService.sync(context)
     }
 
     // Shows the card straight away, for the test button.
     /* the hourly card drawn over other apps */
 
     Function("canOverlay") {
-      HourlyOverlay.allowed(context)
+      HourService.allowed(context)
     }
 
     // Opens the system page where "display over other apps" is granted for this app.
@@ -135,11 +136,11 @@ class PhoneLockModule : Module() {
     }
 
     Function("setOverlay") { on: Boolean ->
-      HourlyOverlay.setWanted(context, on)
+      HourService.setWanted(context, on)
     }
 
     Function("overlayWanted") {
-      HourlyOverlay.wanted(context)
+      HourService.wanted(context)
     }
 
     // Asks the phone to push calendar changes to Google now instead of at its next routine sync.
@@ -156,7 +157,7 @@ class PhoneLockModule : Module() {
     }
 
     Function("showHourly") {
-      Hourly.show(context, true)
+      Hourly.fire(context, true)
     }
 
     // Goal and dream reminders written ahead by the app: [{at, title, body, url?}]
@@ -191,14 +192,43 @@ class PhoneLockModule : Module() {
       TasksWidget.take(context)
     }
 
-    // Sessions answered inside the notification since the app last looked, as a JSON array.
+    // Thoughts written on the hour's card or notification since the app last looked, as a JSON array.
     Function("takeHourly") {
-      HourlySession.take(context)
+      Muse.take(context)
     }
 
-    // The session was finished in the app, so the pinned question is taken down.
+    // The hour was dealt with in the app, so its question is taken down.
     Function("closeHourly") {
-      HourlySession.close(context)
+      Muse.close(context)
+    }
+
+    // The question on show right now: {date, time, q, kind}, or an empty string.
+    Function("currentMuse") {
+      Muse.current(context)?.toString() ?: ""
+    }
+
+    /* the focus timer */
+
+    Function("startFocus") { minutes: Int ->
+      FocusTimer.start(context, minutes)
+    }
+
+    Function("stopFocus") {
+      FocusTimer.stop(context)
+    }
+
+    Function("focusEndsAt") {
+      FocusTimer.endsAt(context).toDouble()
+    }
+
+    /* what the phone allows in the background */
+
+    Function("health") {
+      Health.report(context)
+    }
+
+    Function("openHealth") { what: String ->
+      Health.open(appContext.currentActivity ?: context, what)
     }
 
     /* alarms */
@@ -223,6 +253,11 @@ class PhoneLockModule : Module() {
 
     Function("stopRinging") {
       context.stopService(Intent(context, AlarmService::class.java))
+    }
+
+    // Softer while the sleeper is busy with a puzzle, full volume again when they stop.
+    Function("duckAlarm") { on: Boolean ->
+      AlarmService.duck(on)
     }
 
     Function("ringingId") {

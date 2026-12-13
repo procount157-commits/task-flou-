@@ -1,4 +1,3 @@
-import type { Translations } from './i18n';
 import { addDays, today, weekday } from './dates';
 import { db, kv, peek } from './db';
 import type { DailyTask, Goal, GoalLevel, Habit, HabitLog, Priority } from './types';
@@ -117,15 +116,4 @@ export async function grantReward(type: 'goal' | 'habit', src: { id: string; rew
   if (rewards.some((r) => r.linked_id === src.id && r.type === type)) return false;
   await db.create('Reward', { title: src.reward_title, icon: src.reward_icon, description: src.reward_description, type, linked_id: src.id, is_claimed: false });
   return true;
-}
-
-// The texts drawn on the hourly card: the fixed questions, the rotating deep ones, quotes, and the top open goal.
-export function hourlyCard(t: Translations, goals: Goal[]) {
-  const open = goals.filter((g) => g.status !== 'completed' && g.status !== 'cancelled');
-  const top = open.find((g) => g.priority === 'high') ?? open[0];
-  const n = t.checkin.notif;
-  return {
-    title: t.checkin.cardTitle, lines: t.checkin.cardLines, questions: t.checkin.bank, quotes: t.quotes, goal: top?.title, tap: t.checkin.cardTap,
-    steps: n.steps, typeLabel: n.typeLabel, replyLabel: n.replyLabel, voiceLabel: n.voiceLabel, doneTitle: n.doneTitle, analyzing: n.analyzing, system: n.system,
-  };
 }

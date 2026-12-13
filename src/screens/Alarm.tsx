@@ -1,20 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
 import { AudioPlayer, createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Accelerometer } from 'expo-sensors';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, BackHandler, Modal, Platform, Pressable, Vibration, View } from 'react-native';
+import { AppState, BackHandler, Modal, Platform, Vibration, View } from 'react-native';
 
+import { PhoneBanner } from './Phone';
+import { Awake, PuzzleRun } from './Puzzles';
+import { Level, PUZZLE_KINDS, PuzzleKind, alarmRules } from '@/core/puzzles';
 import { useLang, useTheme } from '@/ctx/Lang';
 import { today } from '@/lib/dates';
-import { kv, useKV } from '@/lib/db';
+import { kv, useEntity, useKV } from '@/lib/db';
+import { sortTasks } from '@/lib/logic';
 import { scheduleAlarms, silenceAlarm } from '@/lib/notify';
 import { nativeAlarmAvailable, pickRingtone, ringingAlarmId, startRinging, stopRinging } from '@/lib/phonelock';
 import type { Alarm } from '@/lib/types';
-import { FormModal } from '@/ui/Form';
-import { Badge, Btn, Card, Empty, Progress, Row, Screen, Toggle, Txt, confirm, opts } from '@/ui/kit';
-import { useCelebrate } from '@/ui/shared';
-import { Text } from '@/ui/text';
+import { Badge, Btn, Card, Chips, Empty, Input, Row, Screen, Sheet, Toggle, Txt, confirm, opts } from '@/ui/kit';
+import { Segmented, Tap } from '@/ui/motion';
+import { TimeField } from '@/ui/pickers';
+import { DaysPicker } from '@/ui/shared';
 
 const SIRENS: Record<Alarm['sound'], number> = {
   ambulance: require('../../assets/sounds/alarm_ambulance.wav'),
@@ -27,33 +30,11 @@ const SIRENS: Record<Alarm['sound'], number> = {
   bell: require('../../assets/sounds/alarm_bell.wav'),
   alert: require('../../assets/sounds/alarm_alert.wav'),
 };
-// about ten metres of walking
-const STEPS = 16;
-const PROBLEMS = 3;
 const NONE: Alarm[] = [];
 
-function makeProblem() {
-  const a = 6 + Math.floor(Math.random() * 14);
-  const b = 3 + Math.floor(Math.random() * 7);
-  const cc = 5 + Math.floor(Math.random() * 40);
-  const answer = a * b + cc;
-  const choices = new Set([answer]);
-  while (choices.size < 4) choices.add(answer + (Math.floor(Math.random() * 9) - 4) * (Math.random() < 0.5 ? 1 : b) || answer + 7);
-  return { text: `${a} × ${b} + ${cc}`, answer, choices: [...choices].sort(() => Math.random() - 0.5) };
-}
-
-// The ringing screen: the siren loops and the back button is dead until the challenge is done.
-function Ringing({ alarm, onStop }: { alarm: Alarm; onStop: () => void }) {
-  const c = useTheme();
-  const { t, dir } = useLang();
-  const [steps, setSteps] = useState(0);
-  const [left, setLeft] = useState(PROBLEMS);
-  const [problem, setProblem] = useState(makeProblem);
-  const [wrong, setWrong] = useState(false);
-  const [sensor, setSensor] = useState(true);
+// The ringing screen: the siren goes on and the back button is dead until the puzzles are solved.
+function Ringing({ alarm, onStop }: { alarm: Alarm; onStop: (seconds: number) => void }) {
   const player = useRef<AudioPlayer | null>(null);
-  const useSteps = alarm.challenge === 'steps' && sensor;
-
   useEffect(() => {
     const back = BackHandler.addEventListener('hardwareBackPress', () => true);
     // On the phone the Android service does the ringing, so it survives the screen locking;
@@ -81,79 +62,73 @@ function Ringing({ alarm, onStop }: { alarm: Alarm; onStop: () => void }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [alarm.id]);
+  return <PuzzleRun rules={alarmRules(alarm)} heading={`${alarm.time}${alarm.label ? ` · ${alarm.label}` : ''}`} onDone={onStop} />;
+}
 
-  // A step is a spike in total acceleration after it has settled back near 1 g.
+const FRESH: Omit<Alarm, 'id'> = { time: '06:00', days: [], sound: 'ambulance', challenge: 'puzzles', puzzles: PUZZLE_KINDS, rounds: 3, level: 2, enabled: true };
+
+function Editor({ initial, onClose, onSave, onListen }: { initial: Partial<Alarm> | null; onClose: () => void; onSave: (a: Omit<Alarm, 'id'>) => void; onListen: (s: Alarm['sound']) => void }) {
+  const c = useTheme();
+  const { t } = useLang();
+  const [a, setA] = useState<Omit<Alarm, 'id'>>(FRESH);
   useEffect(() => {
-    if (alarm.challenge !== 'steps') return;
-    let armed = true;
-    let last = 0;
-    let sub: { remove: () => void } | undefined;
-    Accelerometer.isAvailableAsync()
-      .then((ok) => {
-        if (!ok) return setSensor(false);
-        Accelerometer.setUpdateInterval(60);
-        sub = Accelerometer.addListener(({ x, y, z }) => {
-          const g = Math.sqrt(x * x + y * y + z * z);
-          const now = Date.now();
-          if (armed && g > 1.22 && now - last > 280) {
-            armed = false;
-            last = now;
-            setSteps((s) => s + 1);
-          } else if (g < 1.06) armed = true;
-        });
-      })
-      .catch(() => setSensor(false));
-    return () => sub?.remove();
-  }, [alarm.challenge]);
-
-  const solved = useSteps ? steps >= STEPS : left <= 0;
-  useEffect(() => {
-    if (solved) onStop();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [solved]);
-
-  const answer = (n: number) => {
-    const ok = n === problem.answer;
-    setWrong(!ok);
-    setLeft((v) => (ok ? v - 1 : Math.min(PROBLEMS + 2, v + 1)));
-    setProblem(makeProblem());
-  };
-
+    if (initial) setA({ ...FRESH, ...initial, puzzles: initial.id ? alarmRules(initial as Alarm).kinds : PUZZLE_KINDS });
+  }, [initial]);
+  const set = (p: Partial<Alarm>) => setA((x) => ({ ...x, ...p }));
+  const kinds = a.puzzles ?? [];
+  const puzzles = a.challenge === 'puzzles' || a.challenge === 'both';
+  const flip = (k: PuzzleKind) => set({ puzzles: kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k] });
   return (
-    <View style={{ flex: 1, backgroundColor: c.danger, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 18, direction: dir }}>
-      <Ionicons name="alarm" size={72} color="#fff" />
-      <Text style={{ color: '#fff', fontSize: 34, fontWeight: '800' }}>{t.alarm.ringing}</Text>
-      <Text style={{ color: '#fff', fontSize: 20 }}>{alarm.time}{alarm.label ? ` · ${alarm.label}` : ''}</Text>
-      {useSteps ? (
-        <View style={{ alignSelf: 'stretch', gap: 10, alignItems: 'center' }}>
-          <Text style={{ color: '#fff', fontSize: 18 }}>🚶 {t.alarm.walk}</Text>
-          <Text style={{ color: '#fff', fontSize: 54, fontWeight: '800' }}>{Math.max(0, STEPS - steps)}</Text>
-          <Text style={{ color: '#fff' }}>{t.alarm.stepsLeft}</Text>
-          <View style={{ alignSelf: 'stretch' }}><Progress value={(steps / STEPS) * 100} color="#fff" height={10} /></View>
-        </View>
-      ) : (
-        <View style={{ alignSelf: 'stretch', gap: 12, alignItems: 'center' }}>
-          <Text style={{ color: '#fff' }}>{left} {t.alarm.mathLeft}</Text>
-          <Text style={{ color: '#fff', fontSize: 40, fontWeight: '800', writingDirection: 'ltr' }}>{problem.text} = ?</Text>
-          {wrong ? <Text style={{ color: '#fff' }}>✕ {t.alarm.wrong}</Text> : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
-            {problem.choices.map((n) => (
-              <Pressable key={n} onPress={() => answer(n)} accessibilityRole="button" style={{ width: '44%', paddingVertical: 18, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center' }}>
-                <Text style={{ fontSize: 26, fontWeight: '700', color: c.danger }}>{n}</Text>
-              </Pressable>
-            ))}
+    <Sheet visible={!!initial} onClose={onClose} title={initial?.id ? t.c.edit : t.alarm.add} footer={<Btn title={t.c.save} disabled={puzzles && !kinds.length} onPress={() => { onSave({ ...a, puzzles: puzzles ? kinds : undefined }); onClose(); }} />}>
+      <TimeField label={t.c.time} value={a.time} allowClear={false} onChange={(time) => time && set({ time })} />
+      <Txt v="muted">{t.today.repeat}</Txt>
+      <DaysPicker value={a.days} onChange={(days) => set({ days })} />
+      <Txt v="muted">{t.alarm.challenge}</Txt>
+      <Chips options={opts(t.alarm.ch)} value={a.challenge} onChange={(challenge) => set({ challenge })} />
+      {puzzles ? (
+        <>
+          <Txt v="muted">{t.puzzle.which}</Txt>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {PUZZLE_KINDS.map((k) => {
+              const on = kinds.includes(k);
+              return (
+                <Tap key={k} onPress={() => flip(k)} feel="tick" give={0.95} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
+                  style={{ width: '48%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 12, borderRadius: 14, backgroundColor: on ? c.soft : c.card, borderWidth: 1.5, borderColor: on ? c.primary : c.border }}>
+                  <Ionicons name={PUZZLE_ICONS[k]} size={20} color={on ? c.primary : c.muted} />
+                  <Txt style={{ flex: 1 }} color={on ? c.text : c.muted}>{t.puzzle.kinds[k]}</Txt>
+                </Tap>
+              );
+            })}
           </View>
-        </View>
-      )}
-    </View>
+          {!kinds.length ? <Txt v="small" color={c.danger}>{t.puzzle.atLeast}</Txt> : null}
+        </>
+      ) : null}
+      {a.challenge !== 'steps' ? (
+        <>
+          <Txt v="muted">{t.puzzle.rounds}</Txt>
+          <Segmented options={['1', '2', '3', '4', '5', '6'].map((x) => ({ value: x, label: x }))} value={String(a.rounds ?? 3)} onChange={(x) => set({ rounds: Number(x) })} />
+          <Txt v="muted">{t.puzzle.level}</Txt>
+          <Segmented options={(['1', '2', '3'] as const).map((x) => ({ value: x, label: t.puzzle.levels[x] }))} value={String(a.level ?? 2) as '1'} onChange={(x) => set({ level: Number(x) as Level })} />
+        </>
+      ) : null}
+      <Txt v="muted">{t.alarm.sound}</Txt>
+      <Chips options={opts(t.alarm.sounds)} value={a.sound} onChange={(sound) => { set({ sound, tone: undefined }); onListen(sound); }} />
+      <Input label={t.alarm.label} value={a.label ?? ''} onChangeText={(label) => set({ label })} suggestions={t.alarm.labels} />
+    </Sheet>
   );
 }
+
+const PUZZLE_ICONS: Record<PuzzleKind, keyof typeof Ionicons.glyphMap> = {
+  math: 'calculator-outline', series: 'trending-up-outline', memory: 'grid-outline', simon: 'color-palette-outline', order: 'list-outline', slide: 'extension-puzzle-outline', word: 'text-outline', odd: 'eye-outline',
+};
 
 export default function AlarmScreen() {
   const c = useTheme();
   const { t } = useLang();
   const router = useRouter();
-  const celebrate = useCelebrate();
+  const tasks = useEntity('DailyTask').items;
+  const [awake, setAwake] = useState<number | null>(null);
+  const [practice, setPractice] = useState(false);
   const params = useLocalSearchParams<{ ring?: string }>();
   const [alarms, setAlarms] = useKV<Alarm[]>('alarms', NONE);
   const [form, setForm] = useState<Partial<Alarm> | null>(null);
@@ -173,14 +148,14 @@ export default function AlarmScreen() {
     await setAlarms(next);
     if (await scheduleAlarms(next, t.alarm.ringing)) await kv.set('sched:alarms', JSON.stringify([today(), next]));
   };
-  const stop = async () => {
+  const stop = async (seconds: number) => {
     const id = ringing?.id;
     stopRinging();
     setNativeRing('');
     setTesting(null);
     router.setParams({ ring: '' });
     if (id) await silenceAlarm(id);
-    celebrate(t.alarm.stopped);
+    setAwake(seconds);
   };
   const listen = (sound: Alarm['sound']) => {
     try {
@@ -201,9 +176,35 @@ export default function AlarmScreen() {
       </Modal>
     );
 
+  if (awake !== null) {
+    const first = sortTasks(tasks.filter((x) => x.date === today() && !x.completed && !x.parent_id))[0];
+    const leave = (path?: string) => { setAwake(null); if (path) router.navigate(path as any); };
+    return (
+      <Modal visible animationType="fade" onRequestClose={() => leave()} statusBarTranslucent>
+        <Awake seconds={awake} task={first} onDay={() => leave('/day')} onWrite={() => leave('/journal?write=1')} onClose={() => leave()} />
+      </Modal>
+    );
+  }
+  if (practice)
+    return (
+      <Modal visible animationType="fade" onRequestClose={() => setPractice(false)} statusBarTranslucent>
+        <PuzzleRun rules={{ walk: false, kinds: PUZZLE_KINDS, rounds: 8, level: 2 }} onDone={() => setPractice(false)} onQuit={() => setPractice(false)} />
+      </Modal>
+    );
+
   return (
     <Screen>
+      <PhoneBanner />
       <Btn title={`+ ${t.alarm.add}`} onPress={() => setForm({})} />
+      <Card onPress={() => setPractice(true)}>
+        <Row gap={12}>
+          <Ionicons name="extension-puzzle" size={26} color={c.primary} />
+          <View style={{ flex: 1 }}>
+            <Txt style={{ fontWeight: '600' }}>{t.puzzle.practise}</Txt>
+            <Txt v="small">{t.puzzle.practiseHint}</Txt>
+          </View>
+        </Row>
+      </Card>
       <Txt v="small">{nativeAlarmAvailable ? t.alarm.lockNote : t.alarm.note}</Txt>
       {!alarms.length ? <Empty icon="⏰" text={t.alarm.empty} /> : [...alarms].sort((a, b) => a.time.localeCompare(b.time)).map((a) => (
         <Card key={a.id}>
@@ -211,6 +212,7 @@ export default function AlarmScreen() {
           <Row wrap gap={4}>
             <Badge text={a.tone ? `🎵 ${a.tone.title || t.alarm.deviceTone}` : t.alarm.sounds[a.sound]} />
             <Badge text={t.alarm.ch[a.challenge]} color={c.primary} />
+            {a.challenge !== 'steps' ? <Badge text={`${alarmRules(a).rounds} · ${t.puzzle.levels[String(alarmRules(a).level) as '1']}`} /> : null}
             <Badge text={a.days.length && a.days.length < 7 ? [...a.days].sort().map((d) => t.daysShort[d]).join(' ') : t.alarm.everyDay} />
           </Row>
           <Row wrap gap={4}>
@@ -223,16 +225,8 @@ export default function AlarmScreen() {
           </Row>
         </Card>
       ))}
-      <FormModal visible={!!form} title={form?.id ? t.c.edit : t.alarm.add} onClose={() => setForm(null)}
-        initial={{ time: '06:00', days: [], sound: 'ambulance', challenge: 'steps', enabled: true, ...form }}
-        fields={[
-          { key: 'time', label: t.c.time, type: 'time', required: true },
-          { key: 'days', label: t.today.repeat, type: 'days' },
-          { key: 'sound', label: t.alarm.sound, type: 'select', options: opts(t.alarm.sounds) },
-          { key: 'challenge', label: t.alarm.challenge, type: 'select', options: opts(t.alarm.ch) },
-          { key: 'label', label: t.alarm.label, suggestions: t.alarm.labels },
-        ]}
-        onSave={(v) => save(form?.id ? alarms.map((x) => (x.id === form.id ? ({ ...x, ...v } as Alarm) : x)) : [...alarms, { ...(v as Alarm), id: Date.now().toString(36), enabled: true }])} />
+      <Editor initial={form} onClose={() => setForm(null)} onListen={listen}
+        onSave={(v) => save(form?.id ? alarms.map((x) => (x.id === form.id ? { ...x, ...v } : x)) : [...alarms, { ...v, id: Date.now().toString(36), enabled: true }])} />
     </Screen>
   );
 }

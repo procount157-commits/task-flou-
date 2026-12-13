@@ -13,7 +13,9 @@ import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.core.app.NotificationCompat
@@ -24,14 +26,24 @@ import androidx.core.app.NotificationCompat
  */
 class AlarmService : Service() {
   private var player: MediaPlayer? = null
+  private val handler = Handler(Looper.getMainLooper())
 
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    val id = intent?.getStringExtra(Alarms.EXTRA_ID) ?: ringingId
-    val sound = intent?.getStringExtra(Alarms.EXTRA_SOUND) ?: ""
-    val label = intent?.getStringExtra(Alarms.EXTRA_LABEL) ?: ""
+    // a battery saver may kill the app mid-ring; the system then restarts this with no intent, and the
+    // alarm picks itself up from what was written down
+    val kept = getSharedPreferences("ringing", Context.MODE_PRIVATE)
+    val id = intent?.getStringExtra(Alarms.EXTRA_ID) ?: kept.getString("id", "") ?: ""
+    val sound = intent?.getStringExtra(Alarms.EXTRA_SOUND) ?: kept.getString("sound", "") ?: ""
+    val label = intent?.getStringExtra(Alarms.EXTRA_LABEL) ?: kept.getString("label", "") ?: ""
+    if (intent == null && id.isEmpty()) {
+      stopSelf()
+      return START_NOT_STICKY
+    }
+    kept.edit().putString("id", id).putString("sound", sound).putString("label", label).commit()
     ringingId = id
+    live = this
 
     val notification = buildNotification(id, label)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -51,14 +63,36 @@ class AlarmService : Service() {
       Uri.parse("android.resource://$packageName/raw/$sound")
     }
 
+  // full alarm volume: an alarm nobody hears is no alarm. Put back every two seconds, so the volume
+  // keys are not a way out of the puzzles.
+  private val loud = object : Runnable {
+    override fun run() {
+      try {
+        val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+        if (audio.getStreamVolume(AudioManager.STREAM_ALARM) < max) audio.setStreamVolume(AudioManager.STREAM_ALARM, max, 0)
+      } catch (e: Exception) {
+      }
+      handler.postDelayed(this, 2000)
+    }
+  }
+
+  private val full = Runnable { level(1f) }
+  private fun level(v: Float) {
+    try { player?.setVolume(v, v) } catch (e: Exception) {}
+  }
+
+  private fun duckFor(on: Boolean) {
+    handler.removeCallbacks(full)
+    level(if (on) 0.18f else 1f)
+    // falling asleep over the puzzle brings the full siren back
+    if (on) handler.postDelayed(full, 15_000)
+  }
+
   private fun play(sound: String) {
     stopPlayer()
-    // full alarm volume: an alarm nobody hears is no alarm
-    try {
-      val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-      audio.setStreamVolume(AudioManager.STREAM_ALARM, audio.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
-    } catch (e: Exception) {
-    }
+    handler.removeCallbacks(loud)
+    handler.post(loud)
     val candidates = listOf(
       if (sound.isEmpty()) null else soundUri(sound),
       RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
@@ -106,6 +140,9 @@ class AlarmService : Service() {
   }
 
   override fun onDestroy() {
+    handler.removeCallbacksAndMessages(null)
+    live = null
+    getSharedPreferences("ringing", Context.MODE_PRIVATE).edit().clear().commit()
     stopPlayer()
     try {
       @Suppress("DEPRECATION")
@@ -127,8 +164,8 @@ class AlarmService : Service() {
     val open = Alarms.openAppIntent(this, id, 32_000)
     return NotificationCompat.Builder(this, CHANNEL)
       .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-      .setContentTitle("⏰ " + (if (label.isEmpty()) "Alarm" else label))
-      .setContentText("Open the app and finish the challenge to stop it")
+      .setContentTitle("⏰ " + (if (label.isEmpty()) "المنبّه" else label))
+      .setContentText("افتح التطبيق وحُلّ الألغاز ليسكت")
       .setPriority(NotificationCompat.PRIORITY_MAX)
       .setCategory(NotificationCompat.CATEGORY_ALARM)
       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -145,5 +182,12 @@ class AlarmService : Service() {
 
     @Volatile
     var ringingId: String = ""
+
+    @Volatile
+    private var live: AlarmService? = null
+
+    fun duck(on: Boolean) {
+      live?.let { it.handler.post { it.duckFor(on) } }
+    }
   }
 }

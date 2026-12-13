@@ -242,21 +242,10 @@ const ar = {
     toTelegram: '✈️ أرسل الملخص إلى تيليجرام', empty: 'لا تسجيلات اليوم بعد — اضغط الميكروفون أو اختر اقتراحاً', journalDone: 'كُتبت اليومية من تسجيلاتك',
     system: 'هذه تسجيلات المستخدم كل ساعة لما كان يفعله اليوم مع مهامه المنجزة. اكتب تحليلاً موجزاً بالعربية بنص عادي بدون Markdown: 1) توزيع الوقت على الفئات بالساعات التقريبية 2) الوقت المنتج مقابل الضائع 3) أهم ثلاث ملاحظات 4) ثلاث توصيات عملية للغد.',
     needLogs: 'سجّل نشاطاً واحداً على الأقل أولاً',
-    tab: 'جلسة الساعة', now: 'ماذا تفعل الآن؟ من ماذا تخاف؟ ولماذا أنت مشتت؟', cardTitle: 'ماذا تفعل الآن؟', cardLines: ['من ماذا تخاف؟', 'لماذا أنت مشتت؟'], cardTap: '🎙 اضغط وأجب بصوتك', newSession: 'جلسة جديدة', finish: 'إنهاء الجلسة', speak: 'اقرأ الأسئلة بصوت مسموع',
+    tab: 'ساعتي', now: 'ماذا تفعل الآن؟ من ماذا تخاف؟ ولماذا أنت مشتت؟', cardTitle: 'ماذا تفعل الآن؟', cardLines: ['من ماذا تخاف؟', 'لماذا أنت مشتت؟'], cardTap: '🎙 اضغط وأجب بصوتك', newSession: 'جلسة جديدة', finish: 'إنهاء الجلسة', speak: 'اقرأ الأسئلة بصوت مسموع',
     thinking: 'يتأمل في إجابتك…', hear: '🔊 أعد السؤال', voiceOnly: '(تسجيل صوتي)', done: 'انتهت جلسة هذه الساعة — نلتقي في الساعة القادمة', turn: 'سؤال',
     closing: 'خلاصة الساعة: دوّنتُ إجاباتك. اختر الآن خطوة واحدة صغيرة للساعة القادمة تخدم أهم أهدافك وابدأ بها فوراً.',
     quickMode: 'أسئلة سريعة', talkMode: 'محادثة صوتية', timeline: 'ساعات اليوم', fill: 'سجّل هذه الساعة',
-    notif: {
-      steps: [
-        { q: 'ماذا فعلت في هذه الساعة بالضبط؟', input: true, choices: ['عمل مركز', 'اجتماع', 'سوشيال ميديا', 'راحة', 'دراسة', 'تضييع وقت'] },
-        { q: 'هل أنت مشتت؟', input: false, choices: ['مركز 🎯', 'مشتت 😵', 'نوعاً ما'] },
-        { q: 'هل أنت قريب من أهدافك أم بعيد؟', input: false, choices: ['قريب 🟢', 'بعيد 🔴', 'في المنتصف 🟡'] },
-        { q: 'هل أنت خائف من شيء؟', input: true, choices: ['لا', 'الفشل', 'المال', 'المستقبل', 'رأي الناس'] },
-      ],
-      typeLabel: 'اكتب إجابتك…', replyLabel: '✍️ أجب', voiceLabel: '🎙 بالصوت', doneTitle: '✅ سُجّلت جلسة هذه الساعة', analyzing: '🤖 المساعد يحلل إجاباتك…',
-      system: 'أنت مدرب حياة صارم ورحيم. هذه إجابات المستخدم عن ساعته الماضية. اكتب بالعربية بنص عادي بلا Markdown، في ثلاث جمل قصيرة فقط: حكمك هل الساعة خدمت أهدافه، الخوف أو التشتت الذي يظهر، وخطوة واحدة محددة للساعة القادمة.',
-      fromNotif: '(من الإشعار)',
-    },
     bank: [
       'ما الذي تتجنبه الآن بانشغالك بهذا؟',
       'لو لم يكن الخوف موجوداً، ماذا كنت ستفعل في هذه الساعة؟',
@@ -276,7 +265,7 @@ const ar = {
   alarm: {
     title: 'المنبّه', add: 'منبّه جديد', sound: 'صوت المنبّه', sounds: { ambulance: '🚑 إسعاف', whistle: '📣 صفير', wail: '🚨 صافرة إنذار', police: '🚓 شرطة', klaxon: '📯 بوق', beeper: '⏰ منبّه رقمي', buzzer: '🔊 طنّان خشن', bell: '🔔 جرس مدرسة', alert: '☢️ إنذار طوارئ' },
     deviceTone: '🎵 نغمة من الهاتف', builtIn: 'العودة للأصوات الجاهزة', lockNote: 'المنبّه يرنّ بلا توقف حتى والشاشة مقفلة، ويظهر فوق شاشة القفل، ولا يسكت إلا بإنهاء التحدي.',
-    challenge: 'طريقة الإيقاف', ch: { steps: '🚶 امشِ 10 أمتار', math: '🧮 مسائل حسابية' }, empty: 'لا منبّهات بعد', everyDay: 'كل يوم',
+    challenge: 'طريقة الإيقاف', ch: { puzzles: 'ألغاز متنوعة', both: 'امشِ ثم حُلّ الألغاز', steps: 'امشِ 10 أمتار', math: 'مسائل حسابية' }, empty: 'لا منبّهات بعد', everyDay: 'كل يوم',
     ringing: 'استيقظ!', walk: 'امشِ لإيقاف المنبّه', stepsLeft: 'خطوة متبقية', mathLeft: 'مسائل متبقية', wrong: 'إجابة خاطئة — مسألة إضافية', test: 'جرّب الآن',
     stopped: 'أحسنت! توقف المنبّه', labels: ['الاستيقاظ', 'صلاة الفجر', 'العمل', 'الدواء', 'النوم'], label: 'الاسم', preview: 'استمع',
     note: 'يرن المنبّه بإشعار يتكرر كل دقيقة حتى تفتح التطبيق وتنهي التحدي. اسمح بالإشعارات والمنبّهات الدقيقة من إعدادات الهاتف.',
@@ -376,10 +365,42 @@ const ar = {
     calTo: '📅 تُضاف مباشرة إلى تقويم', subsToCal: 'انشر المهام الفرعية في التقويم أيضاً', calNotGoogle: '⚠️ هذا تقويم محلي لا يصل إلى Google — اضغط لاختيار تقويم حسابك', calNone: '⚠️ لا يوجد تقويم مربوط — اضغط للربط', calOff: '📅 الإضافة للتقويم متوقفة',
     speak: 'تكلّم بدل الكتابة', suggestions: 'اقتراحات — اضغط لتعبئتها', empty: 'اكتب أو قل المهمة أولاً', split: '✂️ قسّمها تلقائياً إلى خطوات',
   },
-  overlay: {
-    toggle: '🟦 أظهر السؤال كبطاقة كبيرة فوق كل التطبيقات', grant: 'اسمح بالظهور فوق التطبيقات', granted: 'إذن الظهور فوق التطبيقات مفعّل ✓',
-    note: 'تظهر البطاقة فوق أي تطبيق مفتوح ولا تُغلق بالرجوع ولا بالرئيسية — تختفي فقط بعد أن تجيب. للطوارئ: اضغط مطوّلاً 5 ثوانٍ على الساعة داخل البطاقة.',
-    need: 'البطاقة الكبيرة تحتاج إذن "الظهور فوق التطبيقات" — اضغط هنا لمنحه', test: 'جرّب البطاقة الآن',
+  puzzle: {
+    kinds: { math: 'حساب', series: 'أكمل النمط', memory: 'ذاكرة المربعات', simon: 'تسلسل الألوان', order: 'رتّب الأرقام', slide: 'البازل المنزلق', word: 'كوّن الكلمة', odd: 'اللون المختلف' },
+    how: { math: 'اختر الناتج الصحيح', series: 'ما الرقم التالي؟', memory: 'احفظ المربعات المضيئة ثم اضغطها', simon: 'شاهد الألوان ثم كرّرها بالترتيب', order: 'اضغط الأرقام بالترتيب من 1', slide: 'حرّك القطع حتى تترتب من 1 إلى 8', word: 'اضغط الحروف بالترتيب لتكوّن كلمة', odd: 'اضغط المربع ذا اللون المختلف' },
+    watch: 'انظر جيداً…', again: 'أعد العرض', yourTurn: 'دورك', wrong: 'ليست صحيحة — جولة إضافية', round: 'اللغز {n} من {m}', levels: { '1': 'سهل', '2': 'متوسط', '3': 'صعب' },
+    level: 'الصعوبة', rounds: 'عدد الألغاز', which: 'الألغاز المسموحة', clear: 'امسح', practise: 'تدرّب على الألغاز', practiseHint: 'جرّبها بلا صوت', morning: 'صباح الخير', woke: 'استيقظت خلال {n}', seconds: '{n} ثانية', minutes: '{n} دقيقة',
+    firstTask: 'أول مهمة اليوم', startDay: 'ابدأ يومي', writeFirst: 'اكتب أول خاطرة', close: 'إغلاق', quiet: 'يخفت الصوت وأنت تحل، ويعود عالياً إن توقفت', atLeast: 'اختر لغزاً واحداً على الأقل',
+  },
+  muse: {
+    card: {
+      title: 'ماذا فعلت في هذه الساعة؟', hint: 'اكتب خاطرتك… تُحفظ في يومياتك', writeLabel: 'اكتب خاطرة', saveLabel: 'احفظ', voiceLabel: 'بصوتي', okLabel: 'حسناً', minutes: 'د',
+      timerAsk: 'ابدأ مؤقّتاً للعمل', timerTitle: 'السؤال القادم بعد', timerBody: 'حياتي معك كل ساعة', timerOn: 'المؤقّت يعمل', timerDone: 'انتهى المؤقّت', timerDoneBody: 'أحسنت. خذ نفساً، ثم اختر ما بعده.',
+    },
+    now: 'سؤال هذه الساعة', another: 'سؤال آخر', saved: 'حُفظت في يوميات اليوم', nextIn: 'السؤال القادم بعد', off: 'أسئلة الساعة متوقفة', turnOn: 'شغّلها', focus: 'مؤقّت العمل', stop: 'أوقف المؤقّت',
+    kinds: { aware: 'وعي', alert: 'تنبيه', drive: 'تحفيز' }, settings: 'متى وكيف تظهر', every: 'كل كم ساعة', everyN: { '1': 'كل ساعة', '2': 'كل ساعتين', '3': 'كل 3 ساعات' },
+    enable: 'اسألني أثناء اليوم', overlay: 'أظهر السؤال كبطاقة فوق التطبيقات', note: 'البطاقة لا تلزمك بشيء: اضغط «حسناً»، أو اسحبها لأعلى، أو اتركها فتختفي بعد دقيقة.', test: 'أظهر البطاقة الآن', hours: 'ساعات اليوم', empty: 'لم تكتب شيئاً في هذه الساعة', write: 'اكتب',
+  },
+  phone: {
+    title: 'إعداد الهاتف', ready: 'هاتفك جاهز — لن يفوتك سؤال ولا منبّه', left: 'خطوات باقية: {n}. بعدها تعمل الأسئلة والمنبّه بلا انقطاع', why: 'نظام {m} يوقف التطبيقات في الخلفية ليوفّر البطارية. هذه الخطوات تستثني «حياتي» من ذلك.',
+    open: 'افتح', done: 'مفعّل', didIt: 'فعّلتها', banner: 'الأسئلة والمنبّه قد لا يعملان على هاتفك — أكمل الإعداد',
+    steps: {
+      notify: { t: 'الإشعارات', d: 'اسمح بالإشعارات حتى يصلك السؤال والمنبّه.' },
+      overlay: { t: 'الظهور فوق التطبيقات', d: 'لتظهر البطاقة وأنت داخل أي تطبيق. ابحث عن «حياتي» وفعّل الزر.' },
+      battery: { t: 'بلا قيود على البطارية', d: 'اختر «سماح» حتى لا يوقف النظام التطبيق.' },
+      autostart: { t: 'التشغيل التلقائي', d: 'في مدير الهاتف افتح «التشغيل التلقائي» وفعّل «حياتي». هذه أهم خطوة في أجهزة Infinix وTecno.' },
+      fullScreen: { t: 'المنبّه فوق شاشة القفل', d: 'ليفتح المنبّه الألغاز مباشرة والهاتف مقفل.' },
+      exact: { t: 'المواعيد الدقيقة', d: 'ليرنّ كل شيء في وقته بالضبط.' },
+    },
+    recents: 'ثبّت التطبيق أيضاً: افتح التطبيقات الأخيرة، اسحب بطاقة «حياتي» لأسفل أو اضغط القفل 🔒 حتى لا يُغلق عند التنظيف.',
+    lastAsked: 'آخر سؤال ظهر', never: 'لم يظهر بعد', nextAsk: 'السؤال القادم', clock: 'خدمة المؤقّت', running: 'تعمل', stopped: 'متوقفة', test: 'جرّب الآن', restart: 'أعد التشغيل',
+  },
+  diary: {
+    tabs: { day: 'اليوم', month: 'الشهر', all: 'كل الأيام' }, streak: (n: number) => (n === 2 ? 'يومان متتاليان' : n <= 10 ? `${n} أيام متتالية` : `${n} يوماً متتالياً`), streakOne: 'يوم واحد — أكمل غداً', mood: 'كيف أنت؟', writePh: 'ما الذي يدور في بالك؟', answerPh: 'اكتب إجابتك…', add: 'أضف', listening: 'أسمعك…',
+    prompt: 'سؤال اليوم', another: 'سؤال آخر', answer: 'أجب', emptyDay: 'صفحة اليوم بيضاء. ابدأ بجملة واحدة.', emptyPast: 'لم تكتب في هذا اليوم. ما زال بإمكانك.', hours: 'من سجل الساعات', done: 'أنجزت',
+    more: 'أكمل صورة يومك', moreHint: 'الطاقة والانتصارات والامتنان وتركيز الغد — تُحفظ وحدها', story: 'حكاية اليوم', makeStory: 'اكتب حكاية يومي', again: 'أعد الكتابة', storyHint: 'يجمع الذكاء الاصطناعي خواطرك وساعاتك وما أنجزته في يومية واحدة، وتعدّلها كما تشاء.', storyNeed: 'اكتب خاطرة واحدة أولاً',
+    memories: 'في مثل هذا اليوم', ago: { week: 'قبل أسبوع', month: 'قبل شهر', year: (n: number) => (n === 1 ? 'قبل سنة' : n === 2 ? 'قبل سنتين' : n <= 10 ? `قبل ${n} سنوات` : `قبل ${n} سنة`) }, days: 'يوم مكتوب', words: 'كلمة', thoughts: 'خاطرة', mostly: 'الغالب', readMonth: 'ماذا يقول شهري؟', readNeed: 'اكتب 3 أيام على الأقل في هذا الشهر',
+    search: 'ابحث في يومياتك', none: 'لا نتائج', emptyAll: 'ستجد هنا كل ما تكتبه، يوماً بيوم.', photo: 'صورة', removed: 'حُذفت الخاطرة', edit: 'عدّل الخاطرة', free: 'كتابة حرة سابقة', noText: 'تسجيل صوتي',
   },
 };
 
@@ -634,17 +655,6 @@ const en: Translations = {
     thinking: 'Reflecting on your answer…', hear: '🔊 Repeat the question', voiceOnly: '(voice note)', done: 'This hour is done — see you at the next one', turn: 'Question',
     closing: 'Summary: your answers are saved. Now pick one small step for the next hour that serves your most important goal, and start it at once.',
     quickMode: 'Quick questions', talkMode: 'Voice conversation', timeline: "Today's hours", fill: 'Log this hour',
-    notif: {
-      steps: [
-        { q: 'What exactly did you do this hour?', input: true, choices: ['Focused work', 'Meeting', 'Social media', 'Rest', 'Study', 'Wasted time'] },
-        { q: 'Are you distracted?', input: false, choices: ['Focused 🎯', 'Distracted 😵', 'Somewhat'] },
-        { q: 'Are you close to your goals or far?', input: false, choices: ['Close 🟢', 'Far 🔴', 'In between 🟡'] },
-        { q: 'Are you afraid of something?', input: true, choices: ['No', 'Failure', 'Money', 'The future', "People's opinion"] },
-      ],
-      typeLabel: 'Type your answer…', replyLabel: '✍️ Answer', voiceLabel: '🎙 Voice', doneTitle: "✅ This hour's session is saved", analyzing: '🤖 The coach is reading your answers…',
-      system: "You are a strict but kind life coach. These are the user's answers about their last hour. Write plain text without Markdown, three short sentences only: whether the hour served their goals, the fear or distraction that shows, and one specific step for the next hour.",
-      fromNotif: '(from the notification)',
-    },
     bank: [
       'What are you avoiding by being busy with this?',
       'If fear were absent, what would you do in this hour?',
@@ -664,7 +674,7 @@ const en: Translations = {
   alarm: {
     title: 'Alarm', add: 'New alarm', sound: 'Alarm sound', sounds: { ambulance: '🚑 Ambulance', whistle: '📣 Whistle', wail: '🚨 Siren wail', police: '🚓 Police', klaxon: '📯 Klaxon', beeper: '⏰ Digital beeper', buzzer: '🔊 Harsh buzzer', bell: '🔔 School bell', alert: '☢️ Emergency alert' },
     deviceTone: '🎵 A tone from the phone', builtIn: 'Back to the built-in sounds', lockNote: 'The alarm rings without stopping even with the screen locked, shows over the lock screen, and only goes quiet when the challenge is done.',
-    challenge: 'How to stop it', ch: { steps: '🚶 Walk 10 metres', math: '🧮 Maths problems' }, empty: 'No alarms yet', everyDay: 'Every day',
+    challenge: 'How to stop it', ch: { puzzles: 'Mixed puzzles', both: 'Walk, then puzzles', steps: 'Walk 10 metres', math: 'Sums' }, empty: 'No alarms yet', everyDay: 'Every day',
     ringing: 'Wake up!', walk: 'Walk to stop the alarm', stepsLeft: 'steps left', mathLeft: 'problems left', wrong: 'Wrong — one more problem', test: 'Try it now',
     stopped: 'Well done! Alarm stopped', labels: ['Wake up', 'Fajr prayer', 'Work', 'Medicine', 'Sleep'], label: 'Name', preview: 'Listen',
     note: 'The alarm rings as a notification repeated every minute until you open the app and finish the challenge. Allow notifications and exact alarms in the phone settings.',
@@ -764,10 +774,42 @@ const en: Translations = {
     calTo: '📅 Added straight to calendar', subsToCal: 'Publish subtasks to the calendar too', calNotGoogle: '⚠️ This is a local calendar that never reaches Google — tap to pick your account calendar', calNone: '⚠️ No calendar linked — tap to link', calOff: '📅 Calendar adding is off',
     speak: 'Speak instead of typing', suggestions: 'Suggestions — tap to fill in', empty: 'Type or say the task first', split: '✂️ Split it into steps automatically',
   },
-  overlay: {
-    toggle: '🟦 Show the question as a big card over every app', grant: 'Allow display over other apps', granted: 'Display over other apps is allowed ✓',
-    note: 'The card appears over whatever app is open and does not close with Back or Home — it leaves only after you answer. Emergency: hold the clock inside the card for 5 seconds.',
-    need: 'The big card needs the "display over other apps" permission — tap here to grant it', test: 'Try the card now',
+  puzzle: {
+    kinds: { math: 'Sums', series: 'Next number', memory: 'Memory tiles', simon: 'Colour sequence', order: 'Numbers in order', slide: 'Sliding puzzle', word: 'Make the word', odd: 'Odd colour out' },
+    how: { math: 'Pick the right answer', series: 'Which number comes next?', memory: 'Memorise the lit tiles, then tap them', simon: 'Watch the colours, then repeat them', order: 'Tap the numbers in order from 1', slide: 'Slide the tiles into order from 1 to 8', word: 'Tap the letters in order to make a word', odd: 'Tap the tile with the different colour' },
+    watch: 'Watch closely…', again: 'Show again', yourTurn: 'Your turn', wrong: 'Not right — one more round', round: 'Puzzle {n} of {m}', levels: { '1': 'Easy', '2': 'Medium', '3': 'Hard' },
+    level: 'Difficulty', rounds: 'How many', which: 'Allowed puzzles', clear: 'Clear', practise: 'Practise the puzzles', practiseHint: 'Try them without the siren', morning: 'Good morning', woke: 'Up in {n}', seconds: '{n} seconds', minutes: '{n} minutes',
+    firstTask: 'First task today', startDay: 'Start my day', writeFirst: 'Write a first thought', close: 'Close', quiet: 'The siren softens while you solve and comes back if you stop', atLeast: 'Pick at least one puzzle',
+  },
+  muse: {
+    card: {
+      title: 'What did you do this hour?', hint: 'Write a thought… it goes to your journal', writeLabel: 'Write', saveLabel: 'Save', voiceLabel: 'Speak', okLabel: 'OK', minutes: 'min',
+      timerAsk: 'Start a work timer', timerTitle: 'Next question in', timerBody: 'Hayati is with you every hour', timerOn: 'Timer running', timerDone: 'Time is up', timerDoneBody: 'Well done. Breathe, then choose what comes next.',
+    },
+    now: 'This hour’s question', another: 'Another question', saved: 'Saved to today’s journal', nextIn: 'Next question in', off: 'Hourly questions are off', turnOn: 'Turn on', focus: 'Work timer', stop: 'Stop the timer',
+    kinds: { aware: 'Awareness', alert: 'Alert', drive: 'Drive' }, settings: 'When and how it appears', every: 'How often', everyN: { '1': 'Every hour', '2': 'Every 2 hours', '3': 'Every 3 hours' },
+    enable: 'Ask me through the day', overlay: 'Show the question as a card over other apps', note: 'The card asks nothing of you: tap OK, swipe it up, or leave it and it goes after a minute.', test: 'Show the card now', hours: 'Today’s hours', empty: 'Nothing written in this hour', write: 'Write',
+  },
+  phone: {
+    title: 'Phone setup', ready: 'Your phone is ready — no question or alarm will be missed', left: '{n} steps left for questions and alarms to run without a break', why: '{m} stops apps in the background to save battery. These steps exempt Hayati.',
+    open: 'Open', done: 'On', didIt: 'I turned it on', banner: 'Questions and alarms may not work on this phone — finish the setup',
+    steps: {
+      notify: { t: 'Notifications', d: 'Allow them so questions and alarms reach you.' },
+      overlay: { t: 'Display over other apps', d: 'So the card can appear inside any app. Find Hayati and turn it on.' },
+      battery: { t: 'No battery limits', d: 'Choose Allow so the system does not stop the app.' },
+      autostart: { t: 'Auto-start', d: 'In Phone Master open Auto-start and turn Hayati on. The most important step on Infinix and Tecno.' },
+      fullScreen: { t: 'Alarm over the lock screen', d: 'So the alarm opens its puzzles while the phone is locked.' },
+      exact: { t: 'Exact times', d: 'So everything rings exactly on time.' },
+    },
+    recents: 'Pin the app too: open recent apps, pull the Hayati card down or tap the lock 🔒 so cleaning does not close it.',
+    lastAsked: 'Last question shown', never: 'Not yet', nextAsk: 'Next question', clock: 'Timer service', running: 'Running', stopped: 'Stopped', test: 'Try it now', restart: 'Restart',
+  },
+  diary: {
+    tabs: { day: 'Today', month: 'Month', all: 'All days' }, streak: (n: number) => `${n} days in a row`, streakOne: 'One day — come back tomorrow', mood: 'How are you?', writePh: 'What is on your mind?', answerPh: 'Write your answer…', add: 'Add', listening: 'Listening…',
+    prompt: 'Question of the day', another: 'Another question', answer: 'Answer', emptyDay: 'Today’s page is blank. Start with one sentence.', emptyPast: 'Nothing written on this day. You still can.', hours: 'From the hourly log', done: 'Finished',
+    more: 'Complete the picture', moreHint: 'Energy, wins, gratitude, tomorrow’s focus — saved as you go', story: 'The day’s story', makeStory: 'Write my day’s story', again: 'Write again', storyHint: 'The AI gathers your thoughts, hours and finished tasks into one entry you can edit.', storyNeed: 'Write one thought first',
+    memories: 'On this day', ago: { week: 'A week ago', month: 'A month ago', year: (n: number) => (n === 1 ? 'A year ago' : `${n} years ago`) }, days: 'days written', words: 'words', thoughts: 'thoughts', mostly: 'Mostly', readMonth: 'What does my month say?', readNeed: 'Write on at least 3 days this month',
+    search: 'Search your journal', none: 'No results', emptyAll: 'Everything you write will be here, day by day.', photo: 'Photo', removed: 'Thought deleted', edit: 'Edit the thought', free: 'Earlier free writing', noText: 'Voice note',
   },
 };
 

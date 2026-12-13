@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 
 import { TaskDetail } from './taskparts';
+import { entryText, excerpt } from '@/core/journal';
 import { useLang, useTheme } from '@/ctx/Lang';
 import { fmtDate } from '@/lib/dates';
 import { useEntity } from '@/lib/db';
@@ -35,7 +36,7 @@ export default function Search() {
     const g: { title: string; hits: Hit[] }[] = [
       { title: t.nav.tasks, hits: tasks.filter((x) => has(x.title, x.notes)).slice(0, 30).map((x) => ({ key: x.id, icon: x.completed ? '✅' : '⬜️', title: x.title, sub: fmtDate(x.date, lang, t.c) + (x.time ? ` ${x.time}` : ''), open: () => setOpenTask(x.parent_id ?? x.id) })) },
       { title: t.nav.goals, hits: goals.filter((x) => has(x.title, x.description)).map((x) => ({ key: x.id, icon: '🎯', title: x.title, sub: t.level[x.level], open: () => router.push(`/goal?id=${x.id}` as any) })) },
-      { title: t.nav.journal, hits: journal.filter((x) => has(x.content, x.wins, x.gratitude, x.improvements, x.tomorrow_focus)).map((x) => ({ key: x.id, icon: '📔', title: (x.content ?? x.wins ?? '').slice(0, 80), sub: x.date, open: () => router.push('/journal') })) },
+      { title: t.nav.journal, hits: journal.filter((x) => has(entryText(x))).map((x) => ({ key: x.id, icon: '📔', title: excerpt(x).slice(0, 80), sub: x.date, open: () => router.push(`/journal?day=${x.date}` as any) })) },
       { title: t.nav.brainstorm, hits: ideas.filter((x) => has(x.title, x.content, ...(x.tags ?? []))).map((x) => ({ key: x.id, icon: '💡', title: x.title, sub: x.content?.slice(0, 60), open: () => router.push('/brainstorm') })) },
       { title: t.nav.content, hits: content.filter((x) => has(x.title, x.description)).map((x) => ({ key: x.id, icon: '📱', title: x.title, open: () => router.push('/content') })) },
       { title: t.nav.learning, hits: learning.filter((x) => has(x.title, x.platform)).map((x) => ({ key: x.id, icon: '🎓', title: x.title, open: () => router.push('/learning') })) },

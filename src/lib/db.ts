@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 
 import type { Base, EntityMap, EntityName } from './types';
 import { TASK_SCHEMA_VERSION, migrateTask } from '../core/task';
@@ -45,10 +46,28 @@ function ensure(name: EntityName): Promise<void> {
   return pending[name]!;
 }
 
+// Turning a whole list into text is the slow part of a save and used to run before the next frame on every
+// tick. Screens now redraw from memory at once and the write follows a moment later, one per burst of
+// changes; leaving the app writes whatever is still waiting.
+const dirty = new Set<EntityName>();
+let writer: ReturnType<typeof setTimeout> | null = null;
+export async function flushWrites() {
+  if (writer) clearTimeout(writer);
+  writer = null;
+  const names = [...dirty];
+  dirty.clear();
+  await Promise.all(names.map((n) => AsyncStorage.setItem(key(n), JSON.stringify(cache[n])).catch((e) => {
+    console.warn('save failed', n, e);
+    dirty.add(n);
+  })));
+}
+AppState.addEventListener('change', (st) => st !== 'active' && flushWrites());
+
 function commit(name: EntityName, next: any[]) {
   cache[name] = next;
   emit(name);
-  return AsyncStorage.setItem(key(name), JSON.stringify(next));
+  dirty.add(name);
+  writer ??= setTimeout(flushWrites, 120);
 }
 
 type Data<K extends EntityName> = Omit<EntityMap[K], keyof Base>;

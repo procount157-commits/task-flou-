@@ -1,19 +1,21 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { DayTimeline, QuickHour } from './HourQuick';
+import { DayTimeline, HourClock, MuseCard } from './HourQuick';
+import { PhoneBanner } from './Phone';
 import { useAI } from './taskparts';
 import { useLang, useTheme } from '@/ctx/Lang';
 import { nowTime, today } from '@/lib/dates';
 import { db, kv, useEntity, useKV } from '@/lib/db';
 import { GenerateSpeech, InvokeLLM } from '@/lib/integrations';
-import { hourlyCard } from '@/lib/logic';
+import { hourlyCard } from '@/lib/muse';
 import { closeHourly, overlayAllowed, overlayAvailable, overlayWanted, requestOverlay, setOverlayWanted, showHourlyCard } from '@/lib/phonelock';
-import { CHECKIN_DEFAULTS, CheckinSettings, notifyReport, scheduleCheckins } from '@/lib/notify';
+import { CHECKIN_DEFAULTS, CheckinSettings, scheduleCheckins } from '@/lib/notify';
 import { NoTelegramError, sendTelegram } from '@/lib/telegram';
 import type { ActivityLog } from '@/lib/types';
 import { Btn, Card, Chips, Empty, IconBtn, Input, Row, Screen, Section, Suggest, Toggle, Txt, notice } from '@/ui/kit';
+import { Segmented } from '@/ui/motion';
 import { TimeField } from '@/ui/pickers';
 import { AudioClip, VoiceToText } from '@/ui/shared';
 
@@ -48,21 +50,10 @@ export default function Checkin() {
   const [open, setOpen] = useState<string | null>(null);
   const [typed, setTyped] = useState('');
   const [overlayOn, setOverlayOn] = useState(() => overlayWanted());
-  const [overlayOk, setOverlayOk] = useState(() => overlayAllowed());
-  // the permission is granted on a system page, so it is read again whenever the app returns
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (st) => st === 'active' && setOverlayOk(overlayAllowed()));
-    return () => sub.remove();
-  }, []);
-  // quick: the notification's four questions with buttons; talk: the spoken conversation with the coach
-  const [mode, setMode] = useKV<'quick' | 'talk'>('checkin:mode', 'quick');
+  // the spoken conversation with the coach opens only when asked for
+  const [talk, setTalk] = useState(!!params.auto);
   const [fillHour, setFillHour] = useState<string | undefined>();
-  const talk = mode === 'talk' || !!params.auto;
-  // null until the phone has answered; false means the hourly question cannot be delivered
-  const [allowed, setAllowed] = useState<boolean | null>(null);
-  useEffect(() => {
-    notifyReport().then((r) => r.supported && setAllowed(r.granted));
-  }, [settings.enabled]);
+  const scroll = useRef<ScrollView>(null);
   const logId = useRef<string | null>(null);
   const audio = useRef<string[]>([]);
   const mine = logs.items.filter((l) => l.date === day).sort((a, b) => a.time.localeCompare(b.time));
@@ -133,8 +124,8 @@ export default function Checkin() {
 
   const apply = async (next: CheckinSettings) => {
     await setSettings(next);
-    const card = hourlyCard(t, goals);
-    if (await scheduleCheckins(next, card)) await kv.set('sched:checkin', JSON.stringify([next, card.title, card.goal]));
+    const card = await hourlyCard(t, lang, next.every);
+    if (await scheduleCheckins(next, card)) await kv.set('sched:checkin', JSON.stringify(['muse-v1', next, card]));
   };
   const summary = () => mine.map((l) => `${l.time} — ${(l.dialog ?? []).filter((d) => d.role === 'me').map((d) => d.text).join(' / ') || l.text || '🎤'}`).join('\n');
 
@@ -153,7 +144,7 @@ export default function Checkin() {
     const content = [summary(), report].filter(Boolean).join('\n\n');
     const existing = (await db.list('JournalEntry')).find((j) => j.date === day);
     if (existing) await db.update('JournalEntry', existing.id, { content: [existing.content, content].filter(Boolean).join('\n\n') });
-    else await db.create('JournalEntry', { date: day, mood: 'okay', content, audio_urls: mine.flatMap((l) => l.audio_urls ?? []) });
+    else await db.create('JournalEntry', { date: day, content, audio_urls: mine.flatMap((l) => l.audio_urls ?? []) });
     notice(t.checkin.journalDone);
   };
 
@@ -167,9 +158,10 @@ export default function Checkin() {
   };
 
   return (
-    <Screen>
-      <Chips options={[{ value: 'quick' as const, label: `⚡ ${t.checkin.quickMode}` }, { value: 'talk' as const, label: `🎙 ${t.checkin.talkMode}` }]} value={talk ? 'talk' : 'quick'} onChange={(m) => { setMode(m); if (params.auto) router.setParams({ auto: '' }); }} />
-      {!talk ? <QuickHour key={fillHour ?? 'now'} hour={fillHour} onDone={() => setFillHour(undefined)} /> : null}
+    <Screen scrollRef={scroll}>
+      <PhoneBanner />
+      <MuseCard key={fillHour ?? 'now'} hour={fillHour} onSaved={() => setFillHour(undefined)} />
+      <HourClock enabled={settings.enabled} onEnable={() => apply({ ...settings, enabled: true })} />
       {talk ? <Card style={{ borderColor: c.primary, gap: 12 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Txt v="small">{nowTime()} · {t.checkin.turn} {Math.min(answered + 1, TURNS)}/{TURNS}</Txt>
@@ -180,9 +172,6 @@ export default function Checkin() {
             <Txt v={x.role === 'me' ? 'body' : 'muted'}>{x.text}</Txt>
           </View>
         ))}
-        {allowed === false ? (
-          <Btn kind="danger" title={`❌ ${t.diag.denied} — ${t.diag.title}`} onPress={() => router.push('/check')} />
-        ) : null}
         {busy ? <Txt v="muted" center>🤔 {t.checkin.thinking}</Txt> : <Txt v="h" center>{question}</Txt>}
         {finished ? (
           <Txt v="muted" center color={c.success}>✓ {t.checkin.done}</Txt>
@@ -199,10 +188,12 @@ export default function Checkin() {
         )}
       </Card> : null}
 
-      <DayTimeline from={settings.from} to={settings.to} onFill={(h) => { setMode('quick'); setFillHour(h); }} />
+      {!talk ? <Btn kind="ghost" title={`🎙 ${t.checkin.talkMode}`} onPress={() => setTalk(true)} /> : null}
 
-      <Section title={`${t.checkin.log} · ${day}`}>
-        {!mine.length ? <Empty icon="🕐" text={t.checkin.empty} /> : mine.map((l) => (
+      <DayTimeline from={settings.from} to={settings.to} onFill={(h) => { setFillHour(h); scroll.current?.scrollTo({ y: 0, animated: true }); }} />
+
+      {mine.length ? <Section title={`${t.checkin.log} · ${day}`}>
+        {mine.map((l) => (
           <Card key={l.id} onPress={() => setOpen(open === l.id ? null : l.id)}>
             <Row>
               <Txt v="small" color={c.primary}>{l.time}</Txt>
@@ -217,7 +208,7 @@ export default function Checkin() {
             ) : null}
           </Card>
         ))}
-      </Section>
+      </Section> : null}
 
       <Btn title={t.checkin.analyze} loading={analyzing} onPress={analyze} />
       {report ? (
@@ -232,22 +223,24 @@ export default function Checkin() {
         <Btn kind="ghost" title={t.checkin.toTelegram} onPress={toTelegram} style={{ flexGrow: 1 }} />
       </Row>
 
-      <Card>
-        <Toggle label={`🔔 ${t.checkin.enable}`} value={settings.enabled} onChange={(enabled) => apply({ ...settings, enabled })} />
-        <Toggle label={`🔊 ${t.checkin.speak}`} value={speak} onChange={setSpeak} />
-        {overlayAvailable ? (
-          <>
-            <Toggle label={t.overlay.toggle} value={overlayOn} onChange={(on) => { setOverlayWanted(on); setOverlayOn(on); if (on && !overlayAllowed()) requestOverlay(); }} />
-            {overlayOn && !overlayOk ? <Btn kind="danger" title={`⚠️ ${t.overlay.need}`} onPress={requestOverlay} /> : null}
-            {overlayOn && overlayOk ? <Btn small kind="ghost" title={`🟦 ${t.overlay.test}`} onPress={() => { apply(settings); showHourlyCard(); }} /> : null}
-            <Txt v="small">{t.overlay.note}</Txt>
-          </>
-        ) : null}
-        <Row>
-          <View style={{ flex: 1 }}><TimeField label={t.checkin.from} value={settings.from} allowClear={false} onChange={(v) => v && apply({ ...settings, from: v })} /></View>
-          <View style={{ flex: 1 }}><TimeField label={t.checkin.to} value={settings.to} allowClear={false} onChange={(v) => v && apply({ ...settings, to: v })} /></View>
-        </Row>
-      </Card>
+      <Section title={t.muse.settings}>
+        <Card style={{ gap: 12 }}>
+          <Toggle label={t.muse.enable} value={settings.enabled} onChange={(enabled) => apply({ ...settings, enabled })} />
+          <Segmented options={(['1', '2', '3'] as const).map((n) => ({ value: n, label: t.muse.everyN[n] }))} value={String(settings.every ?? 1) as '1'} onChange={(n) => apply({ ...settings, every: Number(n) })} />
+          <Row>
+            <View style={{ flex: 1 }}><TimeField label={t.checkin.from} value={settings.from} allowClear={false} onChange={(v) => v && apply({ ...settings, from: v })} /></View>
+            <View style={{ flex: 1 }}><TimeField label={t.checkin.to} value={settings.to} allowClear={false} onChange={(v) => v && apply({ ...settings, to: v })} /></View>
+          </Row>
+          {overlayAvailable ? (
+            <>
+              <Toggle label={t.muse.overlay} value={overlayOn} onChange={(on) => { setOverlayWanted(on); setOverlayOn(on); if (on && !overlayAllowed()) requestOverlay(); }} />
+              <Txt v="small">{t.muse.note}</Txt>
+              <Btn kind="ghost" title={t.muse.test} onPress={async () => { await apply(settings); showHourlyCard(); }} />
+            </>
+          ) : null}
+          <Btn kind="ghost" title={t.phone.title} onPress={() => router.push('/phone' as any)} />
+        </Card>
+      </Section>
     </Screen>
   );
 }

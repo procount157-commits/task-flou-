@@ -9,6 +9,7 @@
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS"/>
 
     <application>
@@ -27,10 +28,12 @@
         <receiver android:name=".HourlyReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
 
-        <receiver android:name=".HourlyActionReceiver" android:exported="false"/>
+        <receiver android:name=".MuseReceiver" android:exported="false"/>
 
         <receiver android:name=".NudgeReceiver" android:exported="false"/>
 
@@ -47,12 +50,12 @@
         <receiver android:name=".AlarmReceiver" android:exported="false"/>
 
         <service
-            android:name=".OverlayService"
+            android:name=".HourService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Shows the hourly question the user asked for until they answer it"/>
+                android:value="Counts down to the hourly question and focus timers the user turned on, and shows the question when it is due"/>
         </service>
 
         <service

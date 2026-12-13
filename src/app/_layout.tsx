@@ -17,10 +17,12 @@ import { LangProvider, ThemeProvider, useLang, useTheme, useThemeCtl } from '@/c
 import { PomodoroProvider } from '@/ctx/Pomodoro';
 import { today } from '@/lib/dates';
 import { db, kv, preload, useEntity, useKV } from '@/lib/db';
-import { POINTS, addPoints, hourlyCard, sortTasks } from '@/lib/logic';
+import { addThought } from '@/lib/journal';
+import { POINTS, addPoints, sortTasks } from '@/lib/logic';
+import { hourlyCard, refreshMuse } from '@/lib/muse';
 import { refreshNudges } from '@/lib/nudges';
 import { autoSyncTask, pullCalendarChanges } from '@/lib/devicecal';
-import { LockSchedule, ringingAlarmId, setWidget, syncLockSchedules, takeHourlyAnswers, takeWidgetDone } from '@/lib/phonelock';
+import { LockSchedule, hourlyCardAvailable, ringingAlarmId, setWidget, syncLockSchedules, takeHourlyAnswers, takeWidgetDone } from '@/lib/phonelock';
 import { installGlobalErrorLog, logError } from '@/lib/errlog';
 import { CHECKIN_DEFAULTS, CheckinSettings, initNotifications, onNotificationOpen, scheduleAlarms, scheduleCheckins, syncReminders } from '@/lib/notify';
 import type { Alarm } from '@/lib/types';
@@ -63,7 +65,7 @@ const TABS: { name: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { name: 'pomodoro', icon: 'timer-outline' },
   { name: 'more', icon: 'apps-outline' },
 ];
-const HIDDEN = ['search', 'goal', 'roadmap', 'review', 'day', 'navbar', 'plan', 'interview', 'dashboard', 'today', 'matrix', 'habits', 'alarm', 'lock', 'check', 'journal', 'progress', 'analytics', 'motivation', 'brainstorm', 'kolb', 'finance', 'invite', 'pricing', 'content', 'learning', 'goals/[level]', 'profile-settings', 'join', 'explore'];
+const HIDDEN = ['phone', 'search', 'goal', 'roadmap', 'review', 'day', 'navbar', 'plan', 'interview', 'dashboard', 'today', 'matrix', 'habits', 'alarm', 'lock', 'check', 'journal', 'progress', 'analytics', 'motivation', 'brainstorm', 'kolb', 'finance', 'invite', 'pricing', 'content', 'learning', 'goals/[level]', 'profile-settings', 'join', 'explore'];
 
 function AppTabs() {
   const c = useTheme();
@@ -75,7 +77,7 @@ function AppTabs() {
   const top = new Set(pinned.map((k) => NAV_CATALOG.find((x) => x.key === k)?.route));
   const titles: Record<string, string> = {
     index: t.nav.tasks, calendar: t.nav.calendar, 'ai-coach': t.nav.aiCoach, pomodoro: t.nav.focus, habits: t.nav.habits, more: t.nav.more,
-    search: t.search.title, goal: t.nav.goals, roadmap: t.roadmap.title, review: t.review.title, day: t.day.title, navbar: t.navbar.title, plan: t.plan.title, interview: t.plan.interview, dashboard: t.nav.dashboard, matrix: t.tasks.matrix, checkin: t.checkin.tab, alarm: t.alarm.title, lock: t.lock.title, check: t.diag.title, journal: t.nav.journal, progress: t.nav.progress,
+    phone: t.phone.title, search: t.search.title, goal: t.nav.goals, roadmap: t.roadmap.title, review: t.review.title, day: t.day.title, navbar: t.navbar.title, plan: t.plan.title, interview: t.plan.interview, dashboard: t.nav.dashboard, matrix: t.tasks.matrix, checkin: t.checkin.tab, alarm: t.alarm.title, lock: t.lock.title, check: t.diag.title, journal: t.nav.journal, progress: t.nav.progress,
     analytics: t.nav.analytics, motivation: t.nav.motivation, brainstorm: t.nav.brainstorm, kolb: t.nav.kolb, finance: t.nav.finance, invite: t.nav.invite,
     pricing: t.nav.pricing, content: t.nav.content, learning: t.nav.learning, 'goals/[level]': t.nav.goals, 'profile-settings': t.nav.settings,
   };
@@ -104,6 +106,9 @@ function AppTabs() {
           tabBarLabelStyle: { fontSize: 10, fontFamily: rtl ? 'Cairo_600SemiBold' : undefined },
           headerTitleStyle: { fontFamily: rtl ? 'Cairo_700Bold' : undefined },
           sceneStyle: { backgroundColor: c.bg },
+          // a short cross-fade between places, and screens out of sight stop redrawing with every change
+          animation: 'fade',
+          freezeOnBlur: true,
         };
       }}>
       {TABS.map((tab) => (
@@ -135,6 +140,12 @@ function Background() {
           autoSyncTask(id);
         }).catch((e) => logError('widget', e));
       for (const h of takeHourlyAnswers()) {
+        // a thought written on the hour's card belongs to that day's journal
+        if (h.thought) {
+          const a = h.answers[0];
+          if (a?.a) addThought(h.date, { time: h.time, text: a.a, q: a.q, source: 'hour' }).catch((e) => logError('thought-import', e));
+          continue;
+        }
         const dialog = [
           ...h.answers.flatMap((x) => [{ role: 'ai' as const, text: x.q }, { role: 'me' as const, text: x.a }]),
           ...(h.insight ? [{ role: 'ai' as const, text: h.insight }] : []),
@@ -154,11 +165,14 @@ function Background() {
     // well after launch, and only when the bookings would actually differ from what is already scheduled
     const id = setTimeout(async () => {
       const alarmSig = JSON.stringify([today(), alarms]);
-      const card = hourlyCard(t, await db.list('Goal'));
-      const checkinSig = JSON.stringify(['session-v1', checkin, card.title, card.goal]);
+      const card = await hourlyCard(t, lang, checkin.every);
+      const checkinSig = JSON.stringify(['muse-v1', checkin, card]);
       // the signature is only stored once the booking really happened, so a refused permission is retried
       if ((await kv.get('sched:alarms', '')) !== alarmSig && (await scheduleAlarms(alarms, t.alarm.ringing))) await kv.set('sched:alarms', alarmSig);
-      if ((await kv.get('sched:checkin', '')) !== checkinSig && (await scheduleCheckins(checkin, card))) await kv.set('sched:checkin', checkinSig);
+      // on Android it is re-armed on every launch: battery savers drop what was booked before
+      if ((hourlyCardAvailable || (await kv.get('sched:checkin', '')) !== checkinSig) && (await scheduleCheckins(checkin, card))) await kv.set('sched:checkin', checkinSig);
+      // the questions about the user's own goals come from the network, so they join after the booking is safe
+      if (checkin.enabled) refreshMuse(lang).then(async (fresh) => fresh && scheduleCheckins(checkin, await hourlyCard(t, lang, checkin.every))).catch((e) => logError('muse', e));
       syncLockSchedules(await kv.get<LockSchedule[]>('lock:schedules', []));
       // the week of goal reminders, the morning brief and the review, rewritten once a day
       refreshNudges(t, lang).catch((e) => logError('nudges', e));

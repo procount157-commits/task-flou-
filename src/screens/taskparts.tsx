@@ -2,8 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { isOverdue } from '@/core/task';
 import React, { memo, useEffect, useMemo, useState } from 'react';
-import * as Haptics from 'expo-haptics';
-import { Platform, Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import { TaskForm } from './forms';
 import { StepRunner, TimeboxPanel } from './Timebox';
@@ -26,6 +25,7 @@ import { logError } from '@/lib/errlog';
 import { Btn, Chips, Input, Progress, Row, Sheet, Suggest, Toggle, Txt, confirm, notice, opts } from '@/ui/kit';
 import { DateField, DatePickerSheet, TimeField } from '@/ui/pickers';
 import { DaysPicker, VoiceToText, useCelebrate, useUndo } from '@/ui/shared';
+import { Tick, haptic } from '@/ui/motion';
 import { Text, useFontFamily } from '@/ui/text';
 
 export const prioColor = (c: Colors, p?: Priority) => (p === 'high' ? c.danger : p === 'medium' ? c.warn : p === 'low' ? c.primary : c.muted);
@@ -80,7 +80,6 @@ export function useTaskActions() {
         const pts = POINTS[task.priority ?? 'medium'];
         if (!task.parent_id) await addPoints(done ? pts : -pts);
         if (done && !task.parent_id) {
-          if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
           undo(`✓ ${task.title}`, async () => {
             await db.update('DailyTask', task.id, { completed: false });
             await addPoints(-pts);
@@ -139,17 +138,28 @@ export const TaskRow = memo(function TaskRow({ task, subDone, subTotal, showDate
   const c = useTheme();
   const { t, lang, dir } = useLang();
   const color = prioColor(c, task.priority);
+  // the box answers the finger at once; the row moves to its new place a beat later, when the eye has seen it
+  const [pending, setPending] = useState<boolean | null>(null);
+  const done = pending ?? !!task.completed;
+  const tick = () => {
+    if (pending !== null) return;
+    setPending(!task.completed);
+    haptic.firm();
+    setTimeout(() => {
+      onToggle(task);
+      setPending(null);
+    }, task.completed ? 120 : 420);
+  };
   const late = isOverdue(task as any, today());
   const meta = [!task.date ? '📥' : showDate || late ? fmtDate(task.date, lang, t.c) : '', task.time, task.due_date ? `⏳ ${fmtDate(task.due_date, lang, t.c)}` : ''].filter(Boolean).join(' ');
   return (
     <Pressable onPress={() => onOpen(task)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, backgroundColor: selected ? c.soft : c.card, borderBottomWidth: 1, borderColor: c.border }}>
       {selecting ? <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={selected ? c.primary : c.muted} /> : null}
-      <Pressable onPress={() => onToggle(task)} hitSlop={10} accessibilityRole="checkbox" accessibilityState={{ checked: !!task.completed }} accessibilityLabel={task.title}
-        style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: task.completed ? c.muted : color, backgroundColor: task.completed ? c.muted : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-        {task.completed ? <Ionicons name="checkmark" size={15} color={c.card} /> : null}
+      <Pressable onPress={tick} hitSlop={10} accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={task.title}>
+        <Tick on={done} color={color === c.muted ? c.success : color} off={color} size={24} radius={8}><Ionicons name="checkmark" size={16} color="#fff" /></Tick>
       </Pressable>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text numberOfLines={2} style={{ color: task.completed ? c.muted : c.text, fontSize: 15, textDecorationLine: task.completed ? 'line-through' : 'none', textAlign: dir === 'rtl' ? 'right' : 'left', writingDirection: dir }}>{task.title}</Text>
+        <Text numberOfLines={2} style={{ color: done ? c.muted : c.text, fontSize: 15, textDecorationLine: done ? 'line-through' : 'none', textAlign: dir === 'rtl' ? 'right' : 'left', writingDirection: dir }}>{task.title}</Text>
         {subTotal || task.repeat_days?.length || task.goal_id || task.habit_id ? (
           <Row gap={8}>
             {subTotal ? <Row gap={3}><Ionicons name="list-outline" size={12} color={c.muted} /><Txt v="small">{subDone}/{subTotal}</Txt></Row> : null}

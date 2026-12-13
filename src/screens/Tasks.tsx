@@ -16,6 +16,7 @@ import { materializeRepeats, pick, sortTasks, tierOf } from '@/lib/logic';
 import { NoTelegramError, sendTelegram } from '@/lib/telegram';
 import type { DailyTask, TaskList } from '@/lib/types';
 import { Btn, Empty, Input, Loading, PomodoroBar, Row, Sheet, Txt, confirm, notice } from '@/ui/kit';
+import { Tap } from '@/ui/motion';
 import { Text } from '@/ui/text';
 
 type Section = { key: string; title: string; danger?: boolean; data: DailyTask[] };
@@ -284,10 +285,10 @@ export default function Tasks() {
       )}
 
       {list !== 'done' ? (
-        <Pressable onPress={() => setAdding(true)} accessibilityRole="button" accessibilityLabel={t.today.addTask}
+        <Tap onPress={() => setAdding(true)} feel="tap" give={0.88} accessibilityRole="button" accessibilityLabel={t.today.addTask}
           style={{ position: 'absolute', bottom: 20, [dir === 'rtl' ? 'left' : 'right']: 20, width: 58, height: 58, borderRadius: 29, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center', elevation: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } }}>
           <Ionicons name="add" size={32} color={c.onPrimary} />
-        </Pressable>
+        </Tap>
       ) : null}
 
       <PostponeSheet visible={!!postponing} onClose={() => setPostponing(null)} onPick={(to) => { if (postponing) postpone(postponing, to); setSelected(new Set()); }} />

@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useLang, useTheme } from '@/ctx/Lang';
-import { useKV } from '@/lib/db';
+import { kv, useKV } from '@/lib/db';
 import type { Translations } from '@/lib/i18n';
+import { SPRING, Tap } from '@/ui/motion';
 import { Text } from '@/ui/text';
 
 export type NavItem = { key: string; path: string; route: string; icon: keyof typeof Ionicons.glyphMap; label: (t: Translations) => string };
@@ -39,9 +41,25 @@ export const NAV_CATALOG: NavItem[] = [
   { key: 'search', path: '/search', route: 'search', icon: 'search-outline', label: (t) => t.search.title },
   { key: 'settings', path: '/profile-settings', route: 'profile-settings', icon: 'settings-outline', label: (t) => t.nav.settings },
 ];
-// Five places: Today, Tasks, Goals, Calendar + More. Everything else lives in More (and can be pinned by long-press).
-export const NAV_DEFAULT = ['day', 'tasks', 'goals', 'calendar'];
-export const NAV_VERSION = 2;
+// Five places: Today, Tasks, Goals, Journal + More. Everything else lives in More (and can be pinned by long-press).
+export const NAV_DEFAULT = ['day', 'tasks', 'goals', 'journal'];
+const NAV_WAS = ['day', 'tasks', 'goals', 'calendar'];
+export const NAV_VERSION = 3;
+
+// The highlight behind the current place: one pill that travels, so the eye follows where it went.
+function Pill({ at, places, rtl, color }: { at: number; places: number; rtl: boolean; color: string }) {
+  const { width } = useWindowDimensions();
+  const cell = width / places;
+  const x = useSharedValue(Math.max(0, at));
+  const seen = useSharedValue(at < 0 ? 0 : 1);
+  React.useEffect(() => {
+    // a screen that is not in the bar lights nothing
+    seen.value = withTiming(at < 0 ? 0 : 1, { duration: 160 });
+    if (at >= 0) x.value = withSpring(at, SPRING);
+  }, [at, x, seen]);
+  const s = useAnimatedStyle(() => ({ opacity: seen.value, transform: [{ translateX: (rtl ? -1 : 1) * x.value * cell }] }), [cell, rtl]);
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 7, [rtl ? 'right' : 'left']: cell / 2 - 26, width: 52, height: 28, borderRadius: 14, backgroundColor: color }, s]} />;
+}
 
 type BarProps = { state: { index: number; routes: { name: string }[] } };
 
@@ -52,27 +70,37 @@ export function NavBar({ state }: BarProps) {
   const { t, dir } = useLang();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [keys, setKeys] = useKV<string[]>('navbar', NAV_DEFAULT);
-  const [navV, setNavV] = useKV<number>('navbar:v', 0);
-  // the old ten-item bar is replaced once by the five-place layout; later edits by the user are kept
+  const [keys] = useKV<string[]>('navbar', NAV_DEFAULT);
+  // A new default layout replaces the old one once; a bar the user arranged themselves stays. Read from
+  // storage, not from the hook: before loading the hook shows the fallback, which looked like an old
+  // version and reset the user's bar on every launch.
   React.useEffect(() => {
-    if (navV < NAV_VERSION) setKeys(NAV_DEFAULT).then(() => setNavV(NAV_VERSION));
-  }, [navV, setKeys, setNavV]);
+    (async () => {
+      const v = await kv.get<number>('navbar:v', 0);
+      if (v >= NAV_VERSION) return;
+      const saved = await kv.get<string[]>('navbar', NAV_WAS);
+      if (v < 2 || saved.join() === NAV_WAS.join()) await kv.set('navbar', NAV_DEFAULT);
+      await kv.set('navbar:v', NAV_VERSION);
+    })();
+  }, []);
   const active = state.routes[state.index]?.name;
   const items = keys.map((k) => NAV_CATALOG.find((x) => x.key === k)).filter((x): x is NavItem => !!x);
 
+  const places = items.length + 1;
+  const at = active === 'more' || active === 'navbar' ? items.length : items.findIndex((x) => x.route === active);
   const tab = (key: string, icon: keyof typeof Ionicons.glyphMap, label: string, on: boolean, go: () => void, width?: number) => (
-    <Pressable key={key} onPress={go} onLongPress={() => router.push('/navbar')} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}
+    <Tap key={key} onPress={go} feel="tick" give={0.9} onLongPress={() => router.push('/navbar')} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}
       style={{ ...(width ? { width } : { flex: 1 }), alignItems: 'center', paddingTop: 7, paddingBottom: 5, gap: 2 }}>
-      <View style={{ paddingHorizontal: 14, paddingVertical: 3, borderRadius: 14, backgroundColor: on ? c.soft : 'transparent' }}>
+      <View style={{ paddingHorizontal: 14, paddingVertical: 3, borderRadius: 14, backgroundColor: on && items.length > 4 ? c.soft : 'transparent' }}>
         <Ionicons name={on ? (icon.replace('-outline', '') as typeof icon) : icon} size={22} color={on ? c.primary : c.muted} />
       </View>
       <Text numberOfLines={1} style={{ fontSize: 10, color: on ? c.primary : c.muted, fontWeight: on ? '700' : '400' }}>{label}</Text>
-    </Pressable>
+    </Tap>
   );
 
   return (
     <View style={{ flexDirection: 'row', direction: dir, backgroundColor: c.card, borderTopWidth: 1, borderColor: c.border, paddingBottom: insets.bottom }}>
+      {items.length <= 4 ? <Pill at={at} places={places} rtl={dir === 'rtl'} color={c.soft} /> : null}
       {/* up to five places share the width evenly; a longer custom bar scrolls sideways */}
       {items.length <= 4 ? (
         <View style={{ flex: items.length, flexDirection: 'row' }}>

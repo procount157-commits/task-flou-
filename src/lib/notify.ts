@@ -3,7 +3,6 @@ import { Platform } from 'react-native';
 
 import { parse, today } from './dates';
 import { logError } from './errlog';
-import { aiRoutes } from './integrations';
 import { HourlyCard, hourlyCardAvailable, nativeAlarmAvailable, setHourlyCard, syncNativeAlarms } from './phonelock';
 import type { Alarm, DailyTask, Habit } from './types';
 
@@ -100,7 +99,7 @@ export async function syncReminders(habits: Habit[], tasks: DailyTask[], labels:
 }
 
 /* ───────── hourly check-in ───────── */
-export type CheckinSettings = { enabled: boolean; from: string; to: string };
+export type CheckinSettings = { enabled: boolean; from: string; to: string; every?: number };
 // on by default: the hourly question is the heart of the app
 export const CHECKIN_DEFAULTS: CheckinSettings = { enabled: true, from: '07:00', to: '23:00' };
 
@@ -108,7 +107,7 @@ export const CHECKIN_DEFAULTS: CheckinSettings = { enabled: true, from: '07:00',
 export async function scheduleCheckins(s: CheckinSettings, card: HourlyCard): Promise<boolean> {
   if (!native) return false;
   const question = card.title;
-  const prompts = card.questions;
+  const prompts = card.muse.map((m) => m.q);
   const all = await Notifications.getAllScheduledNotificationsAsync().catch(() => []);
   await cancel(...all.map((n) => n.identifier).filter((id) => id.startsWith('checkin-')));
   const from = Number(s.from.slice(0, 2));
@@ -119,16 +118,16 @@ export async function scheduleCheckins(s: CheckinSettings, card: HourlyCard): Pr
   }
   if (!(await initNotifications())) return false;
   // the big drawn card, posted by the phone itself every hour; the plain notifications below are the fallback
-  if (hourlyCardAvailable) return setHourlyCard(true, from, to, { ...card, ai: await aiRoutes().catch(() => []) });
+  if (hourlyCardAvailable) return setHourlyCard(true, from, to, card);
   if (Platform.OS === 'android')
     await Notifications.setNotificationChannelAsync('checkin', { name: 'Hourly check-in', importance: Notifications.AndroidImportance.MAX, lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC });
   const start = Number(s.from.slice(0, 2));
   const end = Number(s.to.slice(0, 2));
-  for (let h = start; h <= end; h++)
+  for (let h = start; h <= end; h += Math.max(1, s.every ?? 1))
     await Notifications.scheduleNotificationAsync({
       identifier: `checkin-${h}`,
       // each hour carries a different question to think about; tapping opens the session with the microphone already on
-      content: { title: '🎙 ' + question, body: prompts.length ? prompts[h % prompts.length] : `${String(h).padStart(2, '0')}:00`, sound: true, sticky: true, autoDismiss: false, priority: Notifications.AndroidNotificationPriority.MAX, data: { url: '/checkin?auto=1' } },
+      content: { title: question, body: prompts.length ? prompts[h % prompts.length] : `${String(h).padStart(2, '0')}:00`, sound: true, priority: Notifications.AndroidNotificationPriority.MAX, data: { url: '/journal?write=1' } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: h, minute: 0, channelId: 'checkin' },
     }).catch((e) => logError('schedule', e));
   return true;
@@ -251,7 +250,7 @@ export async function testNotification(title: string, body: string, seconds: num
       });
     await Notifications.scheduleNotificationAsync({
       identifier: `test-${Date.now()}`,
-      content: { title, body, sound: siren ? `alarm_${siren}.wav` : true, priority: Notifications.AndroidNotificationPriority.MAX, data: siren ? {} : { url: '/checkin?auto=1' } },
+      content: { title, body, sound: siren ? `alarm_${siren}.wav` : true, priority: Notifications.AndroidNotificationPriority.MAX, data: siren ? {} : { url: '/checkin' } },
       trigger: seconds > 0 ? { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds, channelId: siren ? `alarm-${siren}` : 'default' } : null,
     });
     return true;

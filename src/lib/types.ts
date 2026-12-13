@@ -1,3 +1,5 @@
+import type { Thought } from '../core/journal';
+import type { AlarmChallenge, Level, PuzzleKind } from '../core/puzzles';
 export interface Base {
   id: string;
   created_date: string;
@@ -181,6 +183,10 @@ export interface JournalEntry extends Base {
   reflection_answers?: Record<string, string>;
   tags?: string[];
   audio_urls?: string[];
+  // short notes written through the day, each with its own time (and the question that drew it out)
+  thoughts?: Thought[];
+  // the day told by the AI from the thoughts, the hours and the finished tasks; editable
+  story?: string;
 }
 
 export interface PomodoroSession extends Base {
@@ -360,7 +366,7 @@ export interface ActivityLog extends Base {
 
 export type AlarmSound = 'ambulance' | 'whistle' | 'wail' | 'police' | 'klaxon' | 'beeper' | 'buzzer' | 'bell' | 'alert';
 // `tone`, when set, is a ringtone picked from the phone and replaces the built-in `sound`
-export type Alarm = { id: string; time: string; days: number[]; sound: AlarmSound; tone?: { uri: string; title: string }; challenge: 'steps' | 'math'; enabled: boolean; label?: string };
+export type Alarm = { id: string; time: string; days: number[]; sound: AlarmSound; tone?: { uri: string; title: string }; challenge: AlarmChallenge; puzzles?: PuzzleKind[]; rounds?: number; level?: Level; enabled: boolean; label?: string };
 
 export interface EntityMap {
   ActivityLog: ActivityLog;

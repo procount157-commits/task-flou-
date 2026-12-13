@@ -1,13 +1,18 @@
 import { usePathname, useRouter } from 'expo-router';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleProp, Switch, TextInput, TextInputProps, TextStyle, View, ViewStyle, useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Ionicons } from '@expo/vector-icons';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+
 import { useLang, useTheme } from '@/ctx/Lang';
 import { usePomodoro } from '@/ctx/Pomodoro';
 import { fmtClock } from '@/lib/dates';
+import { GrowBar, IN, OUT, SPRING, Tap, Tick, haptic } from '@/ui/motion';
 import { Text, useFontFamily } from '@/ui/text';
 
 export function notice(msg: string, title = '') {
@@ -46,7 +51,7 @@ export const Row = ({ children, style, gap = 8, wrap }: { children?: React.React
 export function Card({ children, style, onPress }: { children?: React.ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
   const c = useTheme();
   const s: StyleProp<ViewStyle> = [{ backgroundColor: c.card, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: c.border, gap: 8 }, style];
-  return onPress ? <Pressable onPress={onPress} style={s}>{children}</Pressable> : <View style={s}>{children}</View>;
+  return onPress ? <Tap onPress={onPress} give={0.985} style={s}>{children}</Tap> : <View style={s}>{children}</View>;
 }
 
 type BtnProps = { title: string; onPress?: () => void; kind?: 'primary' | 'ghost' | 'danger'; small?: boolean; disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle> };
@@ -55,24 +60,27 @@ export function Btn({ title, onPress, kind = 'primary', small, disabled, loading
   const bg = kind === 'primary' ? c.primary : kind === 'danger' ? c.danger : 'transparent';
   const fg = kind === 'ghost' ? c.primary : kind === 'danger' ? '#fff' : c.onPrimary;
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       disabled={disabled || loading}
       accessibilityRole="button"
-      style={({ pressed }) => [
-        { backgroundColor: bg, borderRadius: 10, paddingVertical: small ? 6 : 11, paddingHorizontal: small ? 10 : 16, alignItems: 'center', justifyContent: 'center', borderWidth: kind === 'ghost' ? 1 : 0, borderColor: c.border, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 },
+      feel={kind === 'ghost' ? 'none' : 'tap'}
+      style={[
+        { backgroundColor: bg, borderRadius: 12, paddingVertical: small ? 7 : 12, paddingHorizontal: small ? 11 : 16, alignItems: 'center', justifyContent: 'center', borderWidth: kind === 'ghost' ? 1 : 0, borderColor: c.border },
         style,
       ]}>
-      {loading ? <ActivityIndicator color={fg} size="small" /> : <Text style={{ color: fg, fontWeight: '600', fontSize: small ? 12 : 14 }}>{title}</Text>}
-    </Pressable>
+      <View style={{ opacity: disabled ? 0.45 : 1 }}>
+        {loading ? <ActivityIndicator color={fg} size="small" /> : <Text style={{ color: fg, fontWeight: '600', fontSize: small ? 12 : 14, textAlign: 'center' }}>{title}</Text>}
+      </View>
+    </Tap>
   );
 }
 
 export function IconBtn({ icon, onPress, label, disabled }: { icon: string; onPress?: () => void; label?: string; disabled?: boolean }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} hitSlop={6} accessibilityLabel={label ?? icon} accessibilityRole="button" style={{ padding: 6, opacity: disabled ? 0.35 : 1 }}>
-      <Text style={{ fontSize: 17 }}>{icon}</Text>
-    </Pressable>
+    <Tap onPress={onPress} disabled={disabled} give={0.85} hitSlop={6} accessibilityLabel={label ?? icon} accessibilityRole="button" style={{ padding: 6 }}>
+      <Text style={{ fontSize: 17, opacity: disabled ? 0.35 : 1 }}>{icon}</Text>
+    </Tap>
   );
 }
 
@@ -83,9 +91,9 @@ export function Suggest({ items, onPick }: { items: string[]; onPick: (v: string
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 6 }} style={{ flexGrow: 0 }}>
       {items.map((it) => (
-        <Pressable key={it} onPress={() => onPick(it)} accessibilityRole="button" style={{ paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, backgroundColor: c.soft }}>
+        <Tap key={it} onPress={() => onPick(it)} feel="tick" give={0.94} accessibilityRole="button" style={{ paddingHorizontal: 11, paddingVertical: 6, borderRadius: 999, backgroundColor: c.soft }}>
           <Text style={{ color: c.primary, fontSize: 13 }}>{it}</Text>
-        </Pressable>
+        </Tap>
       ))}
     </ScrollView>
   );
@@ -125,10 +133,10 @@ export function Chips<V extends string>({ options, value, onChange, scroll }: { 
   const body = options.map((o) => {
     const on = o.value === value;
     return (
-      <Pressable key={o.value} onPress={() => onChange(o.value)} accessibilityRole="button" accessibilityState={{ selected: on }}
+      <Tap key={o.value} onPress={() => onChange(o.value)} feel="tick" give={0.94} accessibilityRole="button" accessibilityState={{ selected: on }}
         style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: on ? c.primary : c.border, backgroundColor: on ? c.primary : c.card }}>
         <Text style={{ color: on ? c.onPrimary : c.text, fontSize: 13 }}>{o.label}</Text>
-      </Pressable>
+      </Tap>
     );
   });
   if (scroll) return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }} style={{ flexGrow: 0 }}>{body}</ScrollView>;
@@ -139,7 +147,7 @@ export function Progress({ value, color, height = 8 }: { value: number; color?: 
   const c = useTheme();
   return (
     <View style={{ height, backgroundColor: c.track, borderRadius: height, overflow: 'hidden' }} accessibilityRole="progressbar" accessibilityValue={{ now: Math.round(value), min: 0, max: 100 }}>
-      <View style={{ height, width: `${Math.max(0, Math.min(100, value))}%`, backgroundColor: color ?? c.primary, borderRadius: height }} />
+      <GrowBar value={value} color={color ?? c.primary} height={height} />
     </View>
   );
 }
@@ -183,9 +191,10 @@ export function Stat({ label, value, icon }: { label: string; value: string | nu
 export function Check({ on, onPress, disabled, round }: { on: boolean; onPress?: () => void; disabled?: boolean; round?: boolean }) {
   const c = useTheme();
   return (
-    <Pressable onPress={onPress} disabled={disabled} hitSlop={8} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled }}
-      style={{ width: round ? 34 : 24, height: round ? 34 : 24, borderRadius: round ? 17 : 6, borderWidth: 2, borderColor: on ? c.success : c.border, backgroundColor: on ? c.success : 'transparent', alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : 1 }}>
-      {on ? <Text style={{ color: '#fff', fontWeight: '700', fontSize: round ? 16 : 13 }}>✓</Text> : null}
+    <Pressable onPress={onPress && (() => { haptic.tick(); onPress(); })} disabled={disabled} hitSlop={8} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled }} style={{ opacity: disabled ? 0.4 : 1 }}>
+      <Tick on={on} color={c.success} off={c.border} size={round ? 34 : 24} radius={round ? 17 : 7}>
+        <Ionicons name="checkmark" size={round ? 20 : 15} color="#fff" />
+      </Tick>
     </Pressable>
   );
 }
@@ -212,25 +221,60 @@ export function Section({ title, right, children }: { title: string; right?: Rea
   );
 }
 
-// A bottom sheet; modals render outside the app root, so the reading direction is set again here.
+// A bottom sheet: it rises under the dimmed screen and is pushed back down by its handle, the dimmed
+// area or the back button. Modals render outside the app root, so the reading direction is set again here.
 export function Sheet({ visible, onClose, title, children, footer }: { visible: boolean; onClose: () => void; title?: string; children?: React.ReactNode; footer?: React.ReactNode }) {
   const c = useTheme();
   const { dir, t } = useLang();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
+  // stays mounted through the way out, and keeps showing what it held while it leaves
+  const [mounted, setMounted] = useState(visible);
+  const held = React.useRef({ title, children, footer });
+  if (visible) held.current = { title, children, footer };
+  const up = useSharedValue(0);
+  const drag = useSharedValue(0);
+  useEffect(() => {
+    if (visible) {
+      setMounted(true);
+      drag.value = 0;
+      up.value = withTiming(1, { duration: 340, easing: OUT });
+    } else if (mounted) {
+      up.value = withTiming(0, { duration: 200, easing: IN }, (done) => done && runOnJS(setMounted)(false));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
+  const pan = Gesture.Pan()
+    .onUpdate((e) => { drag.value = Math.max(0, e.translationY); })
+    .onEnd((e) => {
+      if (e.translationY > 110 || e.velocityY > 900) runOnJS(onClose)();
+      else drag.value = withSpring(0, SPRING);
+    });
+  const dim = useAnimatedStyle(() => ({ opacity: up.value }));
+  const body = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - up.value) * height * 0.9 + drag.value }] }), [height]);
+  if (!mounted && !visible) return null;
+  const shown = held.current;
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.45)' }}>
-        <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel={t.c.close} />
-        <View style={{ backgroundColor: c.bg, borderTopLeftRadius: 18, borderTopRightRadius: 18, maxHeight: height * 0.9, paddingBottom: insets.bottom + 8, direction: dir, width: '100%', maxWidth: 720, alignSelf: 'center' }}>
-          <Row style={{ padding: 14, justifyContent: 'space-between', borderBottomWidth: 1, borderColor: c.border }}>
-            <Txt v="sub" style={{ flex: 1 }}>{title}</Txt>
-            <IconBtn icon="✕" onPress={onClose} label={t.c.close} />
-          </Row>
-          <ScrollView contentContainerStyle={{ padding: 14, gap: 12 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
-          {footer ? <View style={{ paddingHorizontal: 14, paddingTop: 8 }}>{footer}</View> : null}
-        </View>
-      </KeyboardAvoidingView>
+    <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <Animated.View style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(8,10,16,0.5)' }, dim]} />
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
+          <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel={t.c.close} />
+          <Animated.View style={[{ backgroundColor: c.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: height * 0.9, paddingBottom: insets.bottom + 8, direction: dir, width: '100%', maxWidth: 720, alignSelf: 'center' }, body]}>
+            <GestureDetector gesture={pan}>
+              <View style={{ paddingTop: 8, paddingBottom: 10, paddingHorizontal: 14, gap: 8 }}>
+                <View style={{ width: 38, height: 4, borderRadius: 2, backgroundColor: c.border, alignSelf: 'center' }} />
+                <Row style={{ justifyContent: 'space-between' }}>
+                  <Txt v="sub" style={{ flex: 1 }}>{shown.title}</Txt>
+                  <Tap onPress={onClose} give={0.85} hitSlop={10} accessibilityRole="button" accessibilityLabel={t.c.close} style={{ padding: 4 }}><Ionicons name="close" size={22} color={c.muted} /></Tap>
+                </Row>
+              </View>
+            </GestureDetector>
+            <ScrollView contentContainerStyle={{ padding: 14, paddingTop: 4, gap: 12 }} keyboardShouldPersistTaps="handled">{shown.children}</ScrollView>
+            {shown.footer ? <View style={{ paddingHorizontal: 14, paddingTop: 8 }}>{shown.footer}</View> : null}
+          </Animated.View>
+        </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
@@ -253,7 +297,7 @@ export function PomodoroBar() {
   );
 }
 
-export function Screen({ children, scroll = true, fab }: { children?: React.ReactNode; scroll?: boolean; fab?: React.ReactNode }) {
+export function Screen({ children, scroll = true, fab, scrollRef }: { children?: React.ReactNode; scroll?: boolean; fab?: React.ReactNode; scrollRef?: React.Ref<ScrollView> }) {
   const c = useTheme();
   const { dir } = useLang();
   const { width } = useWindowDimensions();
@@ -262,7 +306,7 @@ export function Screen({ children, scroll = true, fab }: { children?: React.Reac
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, direction: dir }}>
       <PomodoroBar />
-      {scroll ? <ScrollView contentContainerStyle={inner} keyboardShouldPersistTaps="handled">{children}</ScrollView> : <View style={[inner, { flex: 1 }]}>{children}</View>}
+      {scroll ? <ScrollView ref={scrollRef} contentContainerStyle={inner} keyboardShouldPersistTaps="handled">{children}</ScrollView> : <View style={[inner, { flex: 1 }]}>{children}</View>}
       {fab}
     </View>
   );
@@ -271,10 +315,10 @@ export function Screen({ children, scroll = true, fab }: { children?: React.Reac
 export function Fab({ icon = '+', onPress, label }: { icon?: string; onPress: () => void; label: string }) {
   const c = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
+    <Tap onPress={onPress} feel="tap" give={0.9} accessibilityRole="button" accessibilityLabel={label}
       style={{ position: 'absolute', bottom: 22, end: 22, width: 56, height: 56, borderRadius: 28, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center', elevation: 5, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } }}>
       <Text style={{ color: c.onPrimary, fontSize: 28, lineHeight: 30 }}>{icon}</Text>
-    </Pressable>
+    </Tap>
   );
 }
 
