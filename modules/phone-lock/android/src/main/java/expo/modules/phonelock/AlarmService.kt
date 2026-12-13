@@ -19,6 +19,7 @@ import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.core.app.NotificationCompat
+import org.json.JSONObject
 
 /**
  * Rings the alarm. It runs as a foreground service on the alarm audio stream, so it keeps sounding
@@ -44,7 +45,12 @@ class AlarmService : Service() {
     kept.edit().putString("id", id).putString("sound", sound).putString("label", label).commit()
     ringingId = id
     live = this
+    startedAt = System.currentTimeMillis()
+    quiet = false
+    walk = false
+    speaking = false
 
+    options = try { JSONObject(getSharedPreferences("alarmOptions", Context.MODE_PRIVATE).getString("all", "{}") ?: "{}").optJSONObject(id) ?: JSONObject() } catch (e: Exception) { JSONObject() }
     val notification = buildNotification(id, label)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
       startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -52,7 +58,9 @@ class AlarmService : Service() {
       startForeground(NOTIFICATION_ID, notification)
     }
     play(sound)
-    vibrate()
+    shake()
+    handler.removeCallbacks(speak)
+    if (options.optBoolean("say", false)) handler.postDelayed(speak, 6000)
     return START_STICKY
   }
 
@@ -73,20 +81,47 @@ class AlarmService : Service() {
         if (audio.getStreamVolume(AudioManager.STREAM_ALARM) < max) audio.setStreamVolume(AudioManager.STREAM_ALARM, max, 0)
       } catch (e: Exception) {
       }
+      level()
       handler.postDelayed(this, 2000)
     }
   }
 
-  private val full = Runnable { level(1f) }
-  private fun level(v: Float) {
+  private var options = JSONObject()
+  private var startedAt = 0L
+  private var quiet = false
+  private var walk = false
+  private var speaking = false
+
+  // "starts softly" climbs to full in half a minute; being busy with the challenge holds it low
+  private fun level() {
+    val climbed = if (options.optBoolean("rise", false)) (0.12f + 0.88f * (System.currentTimeMillis() - startedAt) / 30_000f).coerceAtMost(1f) else 1f
+    val v = if (quiet || speaking) minOf(0.18f, climbed) else climbed
     try { player?.setVolume(v, v) } catch (e: Exception) {}
   }
 
+  private val full = Runnable { quiet = false; level(); shake() }
+
   private fun duckFor(on: Boolean) {
     handler.removeCallbacks(full)
-    level(if (on) 0.18f else 1f)
-    // falling asleep over the puzzle brings the full siren back
+    val was = quiet
+    quiet = on
+    level()
+    if (was != on) shake()
+    // falling asleep over the puzzle brings everything back
     if (on) handler.postDelayed(full, 15_000)
+  }
+
+  private var line = 0
+  private val speak = object : Runnable {
+    override fun run() {
+      val lines = options.optJSONArray("lines")
+      if (lines != null && lines.length() > 0 && !quiet) {
+        speaking = true
+        level()
+        Speaker.say(this@AlarmService, lines.optString(line++ % lines.length()), AudioAttributes.USAGE_ALARM) { speaking = false; level() }
+      }
+      handler.postDelayed(this, 22_000)
+    }
   }
 
   private fun play(sound: String) {
@@ -106,8 +141,9 @@ class AlarmService : Service() {
         next.setDataSource(this, uri)
         next.isLooping = true
         next.prepare()
-        next.start()
         player = next
+        level()
+        next.start()
         return
       } catch (e: Exception) {
         // a tone that was removed or cannot be read: fall through to the next choice
@@ -115,16 +151,34 @@ class AlarmService : Service() {
     }
   }
 
-  private fun vibrate() {
+  /**
+   * The motor at its full strength, almost without a pause, in a pattern that keeps changing: a steady
+   * buzz is slept through, an uneven one is not. Quieter while the challenge is being worked on.
+   */
+  private fun shake() {
+    val how = options.optString("vibe", "max")
+    @Suppress("DEPRECATION")
+    val motor = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
     try {
-      @Suppress("DEPRECATION")
-      val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-      val pattern = longArrayOf(0, 700, 400)
+      motor.cancel()
+      val (times, force) = when {
+        how == "off" -> return
+        quiet -> longArrayOf(0, 90, 4000) to 90
+        // the gaps are long enough to take three steps in, which is what hushes it
+        walk -> longArrayOf(0, 1400, 3200) to 255
+        how == "soft" -> longArrayOf(0, 400, 900) to 130
+        else -> longArrayOf(0, 1200, 70, 1200, 70, 180, 70, 180, 70, 180, 70, 180, 70, 700, 70, 700, 70) to 255
+      }
+      val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        vibrator.vibrate(VibrationEffect.createWaveform(pattern, 0))
+        val effect = if (motor.hasAmplitudeControl()) VibrationEffect.createWaveform(times, IntArray(times.size) { if (it % 2 == 1) force else 0 }, 0)
+        else VibrationEffect.createWaveform(times, 0)
+        // marked as an alarm, so silent mode and Do Not Disturb do not swallow it
+        @Suppress("DEPRECATION")
+        motor.vibrate(effect, attrs)
       } else {
         @Suppress("DEPRECATION")
-        vibrator.vibrate(pattern, 0)
+        motor.vibrate(times, 0, attrs)
       }
     } catch (e: Exception) {
     }
@@ -142,6 +196,7 @@ class AlarmService : Service() {
   override fun onDestroy() {
     handler.removeCallbacksAndMessages(null)
     live = null
+    if (speaking) Speaker.hush()
     getSharedPreferences("ringing", Context.MODE_PRIVATE).edit().clear().commit()
     stopPlayer()
     try {
@@ -165,7 +220,7 @@ class AlarmService : Service() {
     return NotificationCompat.Builder(this, CHANNEL)
       .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
       .setContentTitle("⏰ " + (if (label.isEmpty()) "المنبّه" else label))
-      .setContentText("افتح التطبيق وحُلّ الألغاز ليسكت")
+      .setContentText(options.optJSONArray("lines")?.optString(0)?.ifEmpty { null } ?: "قُم — يومك ينتظرك")
       .setPriority(NotificationCompat.PRIORITY_MAX)
       .setCategory(NotificationCompat.CATEGORY_ALARM)
       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -188,6 +243,10 @@ class AlarmService : Service() {
 
     fun duck(on: Boolean) {
       live?.let { it.handler.post { it.duckFor(on) } }
+    }
+
+    fun walking(on: Boolean) {
+      live?.let { it.handler.post { it.walk = on; it.shake() } }
     }
   }
 }

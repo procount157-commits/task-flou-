@@ -51,7 +51,6 @@ object Muse {
     write(context, s)
     notify(context, s, p)
     HourService.show(context)
-    if (Speaker.enabled(context)) Speaker.say(context, p.optString("title") + " " + s.optString("q"))
   }
 
   private fun broadcast(context: Context, code: Int, action: String, mutable: Boolean): PendingIntent =
@@ -62,11 +61,11 @@ object Muse {
 
   private fun notify(context: Context, s: JSONObject, p: JSONObject) {
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) manager.createNotificationChannel(Hourly.loudChannel(context, Hourly.CHANNEL, "Hourly question"))
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) manager.createNotificationChannel(Hourly.channel(context))
     val question = s.optString("q")
     val card = Hourly.drawCard(context, s.optString("time").take(2) + ":00", p.optString("title"), null, question, p.optString("goal"), "", "")
     val input = RemoteInput.Builder(KEY_TEXT).setLabel(p.optString("hint", "…")).build()
-    val builder = NotificationCompat.Builder(context, Hourly.CHANNEL)
+    val builder = NotificationCompat.Builder(context, Hourly.channelId(context))
       .setSmallIcon(android.R.drawable.ic_popup_reminder)
       .setContentTitle(p.optString("title"))
       .setContentText(question)
@@ -176,8 +175,8 @@ object FocusTimer {
     stop(context)
     val p = Hourly.payload(context)
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) manager.createNotificationChannel(Hourly.loudChannel(context, Hourly.CHANNEL, "Hourly question"))
-    val builder = NotificationCompat.Builder(context, Hourly.CHANNEL)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) manager.createNotificationChannel(Hourly.channel(context))
+    val builder = NotificationCompat.Builder(context, Hourly.channelId(context))
       .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
       .setContentTitle(p.optString("timerDone", "⏱"))
       .setContentText(p.optString("timerDoneBody", ""))
@@ -187,6 +186,5 @@ object FocusTimer {
       .setAutoCancel(true)
       .setContentIntent(Hourly.openApp(context, "hayati://checkin", CODE + 2))
     try { manager.notify(NOTIFICATION_ID, builder.build()) } catch (e: SecurityException) {}
-    if (Speaker.enabled(context)) Speaker.say(context, p.optString("timerDone"))
   }
 }

@@ -255,6 +255,16 @@ class PhoneLockModule : Module() {
       context.stopService(Intent(context, AlarmService::class.java))
     }
 
+    // Per alarm: how hard to shake, whether to start softly, and the lines to show or speak.
+    Function("setAlarmOptions") { json: String ->
+      context.getSharedPreferences("alarmOptions", Context.MODE_PRIVATE).edit().putString("all", json).apply()
+    }
+
+    // Counting steps needs a phone that is not shaking itself: the motor leaves gaps during the walk.
+    Function("alarmWalking") { on: Boolean ->
+      AlarmService.walking(on)
+    }
+
     // Softer while the sleeper is busy with a puzzle, full volume again when they stop.
     Function("duckAlarm") { on: Boolean ->
       AlarmService.duck(on)

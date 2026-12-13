@@ -180,10 +180,12 @@ say "hour alarm-clock: $(adb shell dumpsys alarm | grep -c 'HourlyReceiver')"
 # v17 B: the alarm rings until its puzzle is solved
 go ""; sleep 2
 adb shell input keyevent 3
-adb shell am broadcast -n $PKG/expo.modules.phonelock.AlarmReceiver --es id a9 --es sound alarm_bell --es label wake
+adb shell am broadcast -n $PKG/expo.modules.phonelock.AlarmReceiver --es id a9 --es sound alarm_dawn --es label wake
 sleep 3; say "ringing service: $(svc AlarmService)"
 adb shell media volume --stream 4 --set 1 >/dev/null 2>&1; sleep 4; say "alarm volume after turning it down: $(adb shell media volume --stream 4 --get 2>/dev/null | grep -o 'volume is.*')"
 P=$(adb shell pidof $PKG); adb shell kill -9 $P; sleep 10; say "ringing after the app was killed: $(svc AlarmService)"
+adb shell dumpsys vibrator_manager > out/vibrator.txt 2>&1
+say "tunes in the apk: $(unzip -l android/app/build/outputs/apk/release/app-release.apk | grep -c 'res/.*\.mp3')"
 go "alarm"; shot v17-ringing 4
 adb shell input keyevent 4; adb shell input keyevent 4; shot v17-ringing-back 2
 say "ringing after Back: $(svc AlarmService)"

@@ -20,6 +20,14 @@ import { TimeField } from '@/ui/pickers';
 import { DaysPicker } from '@/ui/shared';
 
 const SIRENS: Record<Alarm['sound'], number> = {
+  dawn: require('../../assets/sounds/alarm_dawn.mp3'),
+  piano: require('../../assets/sounds/alarm_piano.mp3'),
+  qanun: require('../../assets/sounds/alarm_qanun.mp3'),
+  oud: require('../../assets/sounds/alarm_oud.mp3'),
+  kalimba: require('../../assets/sounds/alarm_kalimba.mp3'),
+  spring: require('../../assets/sounds/alarm_spring.mp3'),
+  bells: require('../../assets/sounds/alarm_bells.mp3'),
+  energy: require('../../assets/sounds/alarm_energy.mp3'),
   ambulance: require('../../assets/sounds/alarm_ambulance.wav'),
   whistle: require('../../assets/sounds/alarm_whistle.wav'),
   wail: require('../../assets/sounds/alarm_wail.wav'),
@@ -30,17 +38,19 @@ const SIRENS: Record<Alarm['sound'], number> = {
   bell: require('../../assets/sounds/alarm_bell.wav'),
   alert: require('../../assets/sounds/alarm_alert.wav'),
 };
+const TUNES: Alarm['sound'][] = ['dawn', 'piano', 'qanun', 'oud', 'kalimba', 'spring', 'bells', 'energy'];
+const HARSH: Alarm['sound'][] = ['ambulance', 'police', 'wail', 'alert', 'klaxon', 'beeper', 'buzzer', 'bell', 'whistle'];
 const NONE: Alarm[] = [];
 
 // The ringing screen: the siren goes on and the back button is dead until the puzzles are solved.
-function Ringing({ alarm, onStop }: { alarm: Alarm; onStop: (seconds: number) => void }) {
+function Ringing({ alarm, all, onStop }: { alarm: Alarm; all: Alarm[]; onStop: (seconds: number) => void }) {
   const player = useRef<AudioPlayer | null>(null);
   useEffect(() => {
     const back = BackHandler.addEventListener('hardwareBackPress', () => true);
     // On the phone the Android service does the ringing, so it survives the screen locking;
     // it is started here only if it is not already ringing (the test button, or a late open).
     if (nativeAlarmAvailable) {
-      if (!ringingAlarmId()) startRinging(alarm);
+      if (!ringingAlarmId()) startRinging(alarm, all);
       return () => back.remove();
     }
     setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
@@ -65,7 +75,7 @@ function Ringing({ alarm, onStop }: { alarm: Alarm; onStop: (seconds: number) =>
   return <PuzzleRun rules={alarmRules(alarm)} heading={`${alarm.time}${alarm.label ? ` · ${alarm.label}` : ''}`} onDone={onStop} />;
 }
 
-const FRESH: Omit<Alarm, 'id'> = { time: '06:00', days: [], sound: 'ambulance', challenge: 'both', puzzles: PUZZLE_KINDS, rounds: 2, level: 2, enabled: true };
+const FRESH: Omit<Alarm, 'id'> = { time: '06:00', days: [], sound: 'dawn', vibe: 'max', challenge: 'both', puzzles: PUZZLE_KINDS, rounds: 2, level: 2, enabled: true };
 
 function Editor({ initial, onClose, onSave, onListen }: { initial: Partial<Alarm> | null; onClose: () => void; onSave: (a: Omit<Alarm, 'id'>) => void; onListen: (s: Alarm['sound']) => void }) {
   const c = useTheme();
@@ -111,8 +121,27 @@ function Editor({ initial, onClose, onSave, onListen }: { initial: Partial<Alarm
           <Segmented options={(['1', '2', '3'] as const).map((x) => ({ value: x, label: t.puzzle.levels[x] }))} value={String(a.level ?? 2) as '1'} onChange={(x) => set({ level: Number(x) as Level })} />
         </>
       ) : null}
-      <Txt v="muted">{t.alarm.sound}</Txt>
-      <Chips options={opts(t.alarm.sounds)} value={a.sound} onChange={(sound) => { set({ sound, tone: undefined }); onListen(sound); }} />
+      {[{ title: t.alarm.tunes, list: TUNES }, { title: t.alarm.harsh, list: HARSH }].map((g) => (
+        <View key={g.title} style={{ gap: 8 }}>
+          <Txt v="muted">{g.title}</Txt>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {g.list.map((sound) => {
+              const on = !a.tone && a.sound === sound;
+              return (
+                <Tap key={sound} onPress={() => { set({ sound, tone: undefined }); onListen(sound); }} feel="tick" give={0.95} accessibilityRole="radio" accessibilityState={{ selected: on }}
+                  style={{ width: '48%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 12, borderRadius: 14, backgroundColor: on ? c.primary : c.card, borderWidth: 1.5, borderColor: on ? c.primary : c.border }}>
+                  <Ionicons name={on ? 'volume-high' : 'play'} size={17} color={on ? c.onPrimary : c.muted} />
+                  <Txt style={{ flex: 1 }} color={on ? c.onPrimary : c.text}>{t.alarm.sounds[sound]}</Txt>
+                </Tap>
+              );
+            })}
+          </View>
+        </View>
+      ))}
+      <Txt v="muted">{t.alarm.vibe}</Txt>
+      <Segmented options={(['max', 'soft', 'off'] as const).map((v) => ({ value: v, label: t.alarm.vibes[v] }))} value={a.vibe ?? 'max'} onChange={(vibe) => set({ vibe })} />
+      <Toggle label={t.alarm.rise} value={!!a.rise} onChange={(rise) => set({ rise })} />
+      <Toggle label={t.alarm.say} value={!!a.say} onChange={(say) => set({ say })} />
       <Input label={t.alarm.label} value={a.label ?? ''} onChangeText={(label) => set({ label })} suggestions={t.alarm.labels} />
     </Sheet>
   );
@@ -164,7 +193,8 @@ export default function AlarmScreen() {
       p.volume = 0.6;
       p.play();
       preview.current = p;
-      setTimeout(() => p === preview.current && (p.remove(), (preview.current = null)), 3500);
+      // a tune needs a few bars before it can be judged; a siren does not
+      setTimeout(() => p === preview.current && (p.remove(), (preview.current = null)), TUNES.includes(sound) ? 10000 : 3000);
     } catch {}
   };
 
@@ -172,7 +202,7 @@ export default function AlarmScreen() {
   if (ringing)
     return (
       <Modal visible animationType="none" onRequestClose={() => {}} statusBarTranslucent>
-        <Ringing alarm={ringing} onStop={stop} />
+        <Ringing alarm={ringing} all={alarms} onStop={stop} />
       </Modal>
     );
 
@@ -225,7 +255,7 @@ export default function AlarmScreen() {
           </Row>
         </Card>
       ))}
-      <Editor initial={form} onClose={() => setForm(null)} onListen={listen}
+      <Editor initial={form} onClose={() => { setForm(null); preview.current?.remove(); preview.current = null; }} onListen={listen}
         onSave={(v) => save(form?.id ? alarms.map((x) => (x.id === form.id ? { ...x, ...v } : x)) : [...alarms, { ...v, id: Date.now().toString(36), enabled: true }])} />
     </Screen>
   );

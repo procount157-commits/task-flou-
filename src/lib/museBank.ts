@@ -111,3 +111,17 @@ export const JOURNAL_PROMPTS: Record<Lang, string[]> = {
     'What deserves a no from you?', 'When were you brave today, even a little?', 'What has changed in you in a year?', 'What thought keeps circling your mind?',
   ],
 };
+
+// What the ringing alarm says to someone still under the covers.
+const WAKE: Record<Lang, string[]> = {
+  ar: [
+    'قُم! يومك الجديد ينتظرك.', 'كل صباح فرصة لم تُمنح لك أمس.', 'أنت أقوى من السرير.', 'البداية الآن أسهل من الندم الليلة.', 'افتح عينيك: اليوم تقترب خطوة من حلمك.',
+    'من ينهض الآن يسبق يومه.', 'دقيقة شجاعة واحدة تكفي: ارفع الغطاء وقُم.', 'الناجحون متعبون أيضاً، لكنهم نهضوا.', 'وعدتَ نفسك أمس. أوفِ بوعدك الآن.', 'الصباح هدية، لا تتركها مغلقة.',
+    'انهض لأجل من يعتمد عليك.', 'كل يوم تنهض فيه مبكراً هو نصر صغير.', 'أحلامك لن تتحقق وأنت نائم.', 'اجعل أول انتصار اليوم هو هذا.', 'هواء الصباح لك وحدك الآن.', 'خطوة، ثم خطوة، ثم ستشكر نفسك.',
+  ],
+  en: [
+    'Get up! A new day is waiting.', 'You are stronger than this bed.', 'Starting now is easier than regret tonight.', 'One brave minute: covers off, feet down.', 'You promised yourself last night. Keep it.',
+    'Today you get one step closer.', 'Make this the first win of the day.', 'Morning is a gift. Open it.', 'Dreams need you awake.', 'One step, then another, then you will thank yourself.',
+  ],
+};
+export const wakeLines = (lang: Lang = 'ar') => [...WAKE[lang]].sort(() => Math.random() - 0.5);

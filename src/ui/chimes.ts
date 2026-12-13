@@ -1,0 +1,21 @@
+import { createAudioPlayer } from 'expo-audio';
+
+import type { ChimeTone } from '@/lib/notify';
+
+const FILES: Record<Exclude<ChimeTone, 'none'>, number> = {
+  harp: require('../../assets/sounds/chime_harp.mp3'),
+  drop: require('../../assets/sounds/chime_drop.mp3'),
+  kalimba: require('../../assets/sounds/chime_kalimba.mp3'),
+  bowl: require('../../assets/sounds/chime_bowl.mp3'),
+  qanun: require('../../assets/sounds/chime_qanun.mp3'),
+};
+
+/** Lets the user hear the hour's tone as they pick it. */
+export function playChime(tone: ChimeTone) {
+  if (tone === 'none') return;
+  try {
+    const p = createAudioPlayer(FILES[tone]);
+    p.play();
+    setTimeout(() => p.remove(), 4000);
+  } catch {}
+}

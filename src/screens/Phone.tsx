@@ -62,7 +62,7 @@ export default function Phone() {
   const rearm = async () => {
     await initNotifications();
     const s = { ...CHECKIN_DEFAULTS, ...(await kv.get<Partial<CheckinSettings>>('checkin', {})) };
-    await scheduleCheckins(s, await hourlyCard(t, lang, s.every));
+    await scheduleCheckins(s, await hourlyCard(t, lang, s.every, s.tone));
     setTimeout(refresh, 700);
   };
   if (!h) return <Screen><Txt v="muted">{t.phone.ready}</Txt></Screen>;

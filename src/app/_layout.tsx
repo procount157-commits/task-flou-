@@ -165,14 +165,14 @@ function Background() {
     // well after launch, and only when the bookings would actually differ from what is already scheduled
     const id = setTimeout(async () => {
       const alarmSig = JSON.stringify([today(), alarms]);
-      const card = await hourlyCard(t, lang, checkin.every);
+      const card = await hourlyCard(t, lang, checkin.every, checkin.tone);
       const checkinSig = JSON.stringify(['muse-v1', checkin, card]);
       // the signature is only stored once the booking really happened, so a refused permission is retried
       if ((await kv.get('sched:alarms', '')) !== alarmSig && (await scheduleAlarms(alarms, t.alarm.ringing))) await kv.set('sched:alarms', alarmSig);
       // on Android it is re-armed on every launch: battery savers drop what was booked before
       if ((hourlyCardAvailable || (await kv.get('sched:checkin', '')) !== checkinSig) && (await scheduleCheckins(checkin, card))) await kv.set('sched:checkin', checkinSig);
       // the questions about the user's own goals come from the network, so they join after the booking is safe
-      if (checkin.enabled) refreshMuse(lang).then(async (fresh) => fresh && scheduleCheckins(checkin, await hourlyCard(t, lang, checkin.every))).catch((e) => logError('muse', e));
+      if (checkin.enabled) refreshMuse(lang).then(async (fresh) => fresh && scheduleCheckins(checkin, await hourlyCard(t, lang, checkin.every, checkin.tone))).catch((e) => logError('muse', e));
       syncLockSchedules(await kv.get<LockSchedule[]>('lock:schedules', []));
       // the week of goal reminders, the morning brief and the review, rewritten once a day
       refreshNudges(t, lang).catch((e) => logError('nudges', e));

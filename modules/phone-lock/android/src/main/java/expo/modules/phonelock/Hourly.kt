@@ -29,8 +29,6 @@ import java.util.Calendar
  */
 object Hourly {
   const val PREFS = "hourly"
-  // a channel keeps the sound it was created with, so the loud chime needed a new channel
-  const val CHANNEL = "hourly-card-2"
   const val NOTIFICATION_ID = 7342
   private const val ALARM_CODE = 9101
   private const val SIZE = 1080
@@ -105,6 +103,29 @@ object Hourly {
     }
     p.edit().putLong("lastFired", System.currentTimeMillis()).apply()
     Muse.start(context)
+  }
+
+  // Android fixes a channel's sound when it is made, so every tone the user can pick has its own channel
+  private const val CHANNEL = "hour-"
+  fun channelId(context: Context) = CHANNEL + payload(context).optString("tone", "harp")
+
+  fun channel(context: Context): NotificationChannel {
+    val id = channelId(context)
+    val tone = id.removePrefix(CHANNEL)
+    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    // the tones not in use, and the loud one of older versions, leave the phone's settings page
+    manager.notificationChannels.filter { (it.id.startsWith(CHANNEL) && it.id != id && it.id != "hour-timer") || it.id.startsWith("hourly-card") }
+      .forEach { manager.deleteNotificationChannel(it.id) }
+    val channel = NotificationChannel(id, "Hourly question", NotificationManager.IMPORTANCE_HIGH)
+    if (tone == "none") channel.setSound(null, null)
+    else channel.setSound(
+      Uri.parse("android.resource://" + context.packageName + "/raw/chime_" + tone),
+      AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+    )
+    channel.enableVibration(true)
+    channel.vibrationPattern = longArrayOf(0, 180, 120, 180)
+    channel.lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+    return channel
   }
 
   /** A high-importance channel with the app's own loud chime and a strong vibration. */

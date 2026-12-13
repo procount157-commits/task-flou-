@@ -1,7 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 
 import { logError } from './errlog';
-import type { MuseQuestion } from './museBank';
+import { type MuseQuestion, wakeLines } from './museBank';
 import type { Alarm } from './types';
 
 type PhoneLockNative = {
@@ -38,6 +38,8 @@ type PhoneLockNative = {
   health?(): string;
   openHealth?(what: string): boolean;
   duckAlarm?(on: boolean): void;
+  alarmWalking?(on: boolean): void;
+  setAlarmOptions?(json: string): void;
   scheduleAlarm(code: number, atMillis: number, id: string, sound: string, label: string): void;
   clearAlarms(): void;
   startRinging(id: string, sound: string, label: string): void;
@@ -97,7 +99,7 @@ export function syncLockSchedules(list: LockSchedule[]) {
 // Everything the phone needs to ask by itself while the app is closed: the bank of questions, the labels
 // on the card and the timer, and how many hours apart to ask.
 export type HourlyCard = {
-  title: string; muse: MuseQuestion[]; goal?: string; every: number;
+  title: string; muse: MuseQuestion[]; goal?: string; every: number; tone: string;
   hint: string; writeLabel: string; saveLabel: string; voiceLabel: string; okLabel: string; minutes: string;
   timerAsk: string; timerTitle: string; timerBody: string; timerOn: string; timerDone: string; timerDoneBody: string;
 };
@@ -126,6 +128,10 @@ export type HealthPage = 'battery' | 'overlay' | 'exact' | 'fullScreen' | 'notif
 export const phoneHealth = () => safe((m) => (m.health ? (JSON.parse(m.health()) as Health) : null), null);
 export const openHealth = (what: HealthPage) => safe((m) => m.openHealth?.(what) ?? false, false);
 
+export const alarmWalking = (on: boolean) => safe((m) => m.alarmWalking?.(on), undefined);
+// what the service reads when an alarm goes off: its vibration, its climb, its lines
+const sendOptions = (m: PhoneLockNative, alarms: Alarm[]) =>
+  m.setAlarmOptions?.(JSON.stringify(Object.fromEntries(alarms.map((a) => [a.id, { vibe: a.vibe ?? 'max', rise: !!a.rise, say: !!a.say, lines: wakeLines() }]))));
 export const duckAlarm = (on: boolean) => safe((m) => m.duckAlarm?.(on), undefined);
 
 /* ───────── ringing alarm ───────── */
@@ -139,6 +145,7 @@ export const alarmSoundSpec = (a: Pick<Alarm, 'sound' | 'tone'>) => a.tone?.uri 
 export function syncNativeAlarms(alarms: Alarm[]) {
   safe((m) => {
     m.clearAlarms();
+    sendOptions(m, alarms);
     alarms.filter((a) => a.enabled).slice(0, 20).forEach((a, slot) => {
       const [hh, mm] = a.time.split(':').map(Number);
       for (let d = 0; d < 7; d++) {
@@ -152,7 +159,11 @@ export function syncNativeAlarms(alarms: Alarm[]) {
   }, undefined);
 }
 
-export const startRinging = (a: Alarm) => safe((m) => m.startRinging(a.id, alarmSoundSpec(a), a.label ?? a.time), undefined);
+export const startRinging = (a: Alarm, all: Alarm[]) =>
+  safe((m) => {
+    sendOptions(m, [...all.filter((x) => x.id !== a.id), a]);
+    m.startRinging(a.id, alarmSoundSpec(a), a.label ?? a.time);
+  }, undefined);
 export const stopRinging = () => safe((m) => m.stopRinging(), undefined);
 export const ringingAlarmId = () => safe((m) => m.ringingId(), '');
 export const pickRingtone = async (current = '') => (native ? native.pickRingtone(current).catch((e) => (logError('ringtone', e), null)) : null);

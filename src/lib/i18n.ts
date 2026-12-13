@@ -263,7 +263,7 @@ const ar = {
     coach: 'أنت محاور سقراطي حكيم ودافئ يتحدث العربية. المستخدم يسجّل كل ساعة ما يفعله. مهمتك أن تطرح عليه أسئلة فلسفية قصيرة وعميقة عن مخاوفه ودوافعه وأهدافه، وهل ما سيفعله سيحقق أهدافه. القواعد: نص عادي بلا Markdown. في كل رد سؤال واحد فقط لا يزيد عن جملتين، مبني على ما قاله للتو. في ردك الأول اسأل عن الخوف أو الدافع الحقيقي وراء ما يفعله. في ردك الثاني اسأل ماذا سيفعل في الساعة القادمة وهل يخدم هدفاً محدداً من أهدافه وسمِّ الهدف بالاسم. في ردك الثالث والأخير لا تسأل: أعطِ خلاصة من ثلاث جمل قصيرة (هل يسير نحو أهدافه، الخوف الذي ظهر، خطوة واحدة محددة للساعة القادمة). لا تعظ ولا تجامل.',
   },
   alarm: {
-    title: 'المنبّه', add: 'منبّه جديد', sound: 'صوت المنبّه', sounds: { ambulance: '🚑 إسعاف', whistle: '📣 صفير', wail: '🚨 صافرة إنذار', police: '🚓 شرطة', klaxon: '📯 بوق', beeper: '⏰ منبّه رقمي', buzzer: '🔊 طنّان خشن', bell: '🔔 جرس مدرسة', alert: '☢️ إنذار طوارئ' },
+    title: 'المنبّه', add: 'منبّه جديد', sound: 'صوت المنبّه', sounds: { dawn: 'نور الفجر', piano: 'بيانو الصباح', qanun: 'قانون حجاز', oud: 'عود نهاوند', kalimba: 'كاليمبا', spring: 'عصافير ونبع', bells: 'أجراس بعيدة', energy: 'انطلاقة', ambulance: 'إسعاف', whistle: 'صفير', wail: 'صافرة إنذار', police: 'شرطة', klaxon: 'بوق', beeper: 'منبّه رقمي', buzzer: 'طنّان خشن', bell: 'جرس مدرسة', alert: 'إنذار طوارئ' }, tunes: 'نغمات موسيقية', harsh: 'أصوات قوية للنوم الثقيل', vibe: 'الاهتزاز', vibes: { max: 'قوي جداً', soft: 'خفيف', off: 'بلا اهتزاز' }, rise: 'يبدأ هادئاً ويعلو خلال نصف دقيقة', say: 'اقرأ الجمل التحفيزية بصوت',
     deviceTone: '🎵 نغمة من الهاتف', builtIn: 'العودة للأصوات الجاهزة', lockNote: 'المنبّه يرنّ بلا توقف حتى والشاشة مقفلة، ويظهر فوق شاشة القفل، ولا يسكت إلا بإنهاء التحدي.',
     challenge: 'طريقة الإيقاف', ch: { both: 'امشِ 10 أمتار ثم الألغاز', steps: 'امشِ 10 أمتار فقط', puzzles: 'ألغاز فقط', math: 'مسائل حسابية' }, empty: 'لا منبّهات بعد', everyDay: 'كل يوم',
     ringing: 'استيقظ!', walk: 'قم وامشِ 10 أمتار', metresLeft: 'متر متبقٍ', walkHow: 'احمل الهاتف وامشِ مشياً عادياً، كل خطوة تُحسب', noShaking: 'الهزّ لا يُحسب — قم وامشِ فعلاً', stepsLeft: 'خطوة متبقية', mathLeft: 'مسائل متبقية', wrong: 'إجابة خاطئة — مسألة إضافية', test: 'جرّب الآن',
@@ -283,7 +283,7 @@ const ar = {
   nudge: {
     title: 'تذكير بهدفك', morning: 'صباح الخير — أهم مهام اليوم', emptyDay: 'لا مهام لليوم بعد — افتح «يومي» واطلب ترتيب يومك', review: 'حان وقت مراجعة أسبوعك — دقيقتان تكفي',
     settings: 'التنبيهات الذكية', goalsToggle: 'ذكّرني بأهدافي وأحلامي (يكتبها الذكاء الاصطناعي)', timesNow: 'الأوقات', morningToggle: 'موجز الصباح بأهم 3 مهام', morningAt: 'وقت الموجز',
-    reviewToggle: 'تذكير المراجعة الأسبوعية (الجمعة 6 مساءً)', speakToggle: 'اقرأ التنبيهات وسؤال الساعة بصوت مسموع', test: 'جرّب الصوت',
+    reviewToggle: 'تذكير المراجعة الأسبوعية (الجمعة 6 مساءً)', speakToggle: 'اقرأ تذكيرات الأهداف بصوت مسموع', test: 'جرّب الصوت',
   },
   roadmap: {
     breakdown: 'خطّط لهذا الهدف معي', breakdownHint: 'أسألك أولاً عن النتيجة التي تريدها ودافعك ووقتك ومواردك وعوائقك، ثم أصمم خطة على مقاسك تراجعها وتعدّلها قبل أن يُحفظ أي شيء.',
@@ -379,7 +379,7 @@ const ar = {
     },
     now: 'سؤال هذه الساعة', another: 'سؤال آخر', saved: 'حُفظت في يوميات اليوم', nextIn: 'السؤال القادم بعد', off: 'أسئلة الساعة متوقفة', turnOn: 'شغّلها', focus: 'مؤقّت العمل', stop: 'أوقف المؤقّت',
     kinds: { aware: 'وعي', alert: 'تنبيه', drive: 'تحفيز' }, settings: 'متى وكيف تظهر', every: 'كل كم ساعة', everyN: { '1': 'كل ساعة', '2': 'كل ساعتين', '3': 'كل 3 ساعات' },
-    enable: 'اسألني أثناء اليوم', overlay: 'أظهر السؤال كبطاقة فوق التطبيقات', note: 'البطاقة لا تلزمك بشيء: اضغط «حسناً»، أو اسحبها لأعلى، أو اتركها فتختفي بعد دقيقة.', test: 'أظهر البطاقة الآن', hours: 'ساعات اليوم', empty: 'لم تكتب شيئاً في هذه الساعة', write: 'اكتب',
+    enable: 'اسألني أثناء اليوم', tone: 'نغمة السؤال', tones: { harp: 'قيثارة', drop: 'قطرات', kalimba: 'كاليمبا', bowl: 'وعاء هادئ', qanun: 'قانون', none: 'بلا صوت' }, overlay: 'أظهر السؤال كبطاقة فوق التطبيقات', note: 'البطاقة لا تلزمك بشيء: اضغط «حسناً»، أو اسحبها لأعلى، أو اتركها فتختفي بعد دقيقة.', test: 'أظهر البطاقة الآن', hours: 'ساعات اليوم', empty: 'لم تكتب شيئاً في هذه الساعة', write: 'اكتب',
   },
   phone: {
     title: 'إعداد الهاتف', ready: 'هاتفك جاهز — لن يفوتك سؤال ولا منبّه', left: 'خطوات باقية: {n}. بعدها تعمل الأسئلة والمنبّه بلا انقطاع', why: 'نظام {m} يوقف التطبيقات في الخلفية ليوفّر البطارية. هذه الخطوات تستثني «حياتي» من ذلك.',
@@ -672,7 +672,7 @@ const en: Translations = {
     coach: "You are a wise, warm Socratic interlocutor. The user records every hour what they are doing. Your job is to ask short, deep philosophical questions about their fears, motives and goals, and whether what they are about to do will achieve their goals. Rules: plain text, no Markdown. Each reply is exactly one question of at most two sentences, built on what they just said. In your first reply ask about the fear or real motive behind what they are doing. In your second reply ask what they will do in the next hour and whether it serves a specific goal of theirs, naming that goal. In your third and last reply do not ask: give a three-sentence summary (are they moving toward their goals, the fear that surfaced, one concrete step for the next hour). Do not preach or flatter.",
   },
   alarm: {
-    title: 'Alarm', add: 'New alarm', sound: 'Alarm sound', sounds: { ambulance: '🚑 Ambulance', whistle: '📣 Whistle', wail: '🚨 Siren wail', police: '🚓 Police', klaxon: '📯 Klaxon', beeper: '⏰ Digital beeper', buzzer: '🔊 Harsh buzzer', bell: '🔔 School bell', alert: '☢️ Emergency alert' },
+    title: 'Alarm', add: 'New alarm', sound: 'Alarm sound', sounds: { dawn: 'First light', piano: 'Morning piano', qanun: 'Qanun in Hijaz', oud: 'Oud in Nahawand', kalimba: 'Kalimba', spring: 'Birds and brook', bells: 'Distant bells', energy: 'Take-off', ambulance: 'Ambulance', whistle: 'Whistle', wail: 'Siren', police: 'Police', klaxon: 'Klaxon', beeper: 'Digital', buzzer: 'Buzzer', bell: 'School bell', alert: 'Emergency' }, tunes: 'Music', harsh: 'Harsh, for heavy sleepers', vibe: 'Vibration', vibes: { max: 'Very strong', soft: 'Light', off: 'None' }, rise: 'Start softly and climb over half a minute', say: 'Speak the encouraging lines',
     deviceTone: '🎵 A tone from the phone', builtIn: 'Back to the built-in sounds', lockNote: 'The alarm rings without stopping even with the screen locked, shows over the lock screen, and only goes quiet when the challenge is done.',
     challenge: 'How to stop it', ch: { both: 'Walk 10 m, then puzzles', steps: 'Walk 10 m only', puzzles: 'Puzzles only', math: 'Sums' }, empty: 'No alarms yet', everyDay: 'Every day',
     ringing: 'Wake up!', walk: 'Get up and walk 10 metres', metresLeft: 'metres left', walkHow: 'Hold the phone and walk normally; every step counts', noShaking: 'Shaking does not count — get up and walk', stepsLeft: 'steps left', mathLeft: 'problems left', wrong: 'Wrong — one more problem', test: 'Try it now',
@@ -692,7 +692,7 @@ const en: Translations = {
   nudge: {
     title: 'Your goal', morning: 'Good morning — today’s top tasks', emptyDay: 'No tasks for today yet — open My day and let the AI arrange it', review: 'Time for your weekly review — two minutes is enough',
     settings: 'Smart reminders', goalsToggle: 'Remind me of my goals and dreams (written by AI)', timesNow: 'Times', morningToggle: 'Morning brief with the top 3 tasks', morningAt: 'Brief time',
-    reviewToggle: 'Weekly review reminder (Friday 6 pm)', speakToggle: 'Read reminders and the hourly question aloud', test: 'Test the voice',
+    reviewToggle: 'Weekly review reminder (Friday 6 pm)', speakToggle: 'Read goal reminders aloud', test: 'Test the voice',
   },
   roadmap: {
     breakdown: 'Plan this goal with me', breakdownHint: 'I first ask about the result you want, your motivation, time, resources and obstacles, then design a plan that fits you — you review and edit it before anything is saved.',
@@ -788,7 +788,7 @@ const en: Translations = {
     },
     now: 'This hour’s question', another: 'Another question', saved: 'Saved to today’s journal', nextIn: 'Next question in', off: 'Hourly questions are off', turnOn: 'Turn on', focus: 'Work timer', stop: 'Stop the timer',
     kinds: { aware: 'Awareness', alert: 'Alert', drive: 'Drive' }, settings: 'When and how it appears', every: 'How often', everyN: { '1': 'Every hour', '2': 'Every 2 hours', '3': 'Every 3 hours' },
-    enable: 'Ask me through the day', overlay: 'Show the question as a card over other apps', note: 'The card asks nothing of you: tap OK, swipe it up, or leave it and it goes after a minute.', test: 'Show the card now', hours: 'Today’s hours', empty: 'Nothing written in this hour', write: 'Write',
+    enable: 'Ask me through the day', tone: 'Question tone', tones: { harp: 'Harp', drop: 'Drops', kalimba: 'Kalimba', bowl: 'Singing bowl', qanun: 'Qanun', none: 'Silent' }, overlay: 'Show the question as a card over other apps', note: 'The card asks nothing of you: tap OK, swipe it up, or leave it and it goes after a minute.', test: 'Show the card now', hours: 'Today’s hours', empty: 'Nothing written in this hour', write: 'Write',
   },
   phone: {
     title: 'Phone setup', ready: 'Your phone is ready — no question or alarm will be missed', left: '{n} steps left for questions and alarms to run without a break', why: '{m} stops apps in the background to save battery. These steps exempt Hayati.',

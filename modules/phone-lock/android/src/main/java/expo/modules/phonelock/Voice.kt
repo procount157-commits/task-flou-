@@ -23,19 +23,26 @@ import java.util.Locale
 object Speaker {
   fun enabled(context: Context) = context.getSharedPreferences(Hourly.PREFS, Context.MODE_PRIVATE).getBoolean("speak", true)
 
-  fun say(context: Context, text: String, done: (() -> Unit)? = null) {
+  private var cut: (() -> Unit)? = null
+
+  /** Stops whatever is being read, mid-word if need be. */
+  fun hush() = Handler(Looper.getMainLooper()).post { cut?.invoke() }
+
+  fun say(context: Context, text: String, usage: Int = AudioAttributes.USAGE_NOTIFICATION, done: (() -> Unit)? = null) {
     if (text.isBlank()) { done?.invoke(); return }
     val main = Handler(Looper.getMainLooper())
     main.post {
       var tts: TextToSpeech? = null
       var finished = false
-      val finish = {
+      val finish: () -> Unit = {
         if (!finished) {
           finished = true
+          cut = null
           try { tts?.shutdown() } catch (e: Exception) {}
           done?.invoke()
         }
       }
+      cut = finish
       // never hold a receiver past its window, even when the engine stays silent
       main.postDelayed({ finish() }, 25000)
       tts = TextToSpeech(context.applicationContext) { status ->
@@ -44,7 +51,7 @@ object Speaker {
         val arabic = Regex("[\\u0600-\\u06FF]").containsMatchIn(text)
         val result = engine.setLanguage(if (arabic) Locale("ar") else Locale.getDefault())
         if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) engine.setLanguage(Locale.getDefault())
-        engine.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+        engine.setAudioAttributes(AudioAttributes.Builder().setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
         engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
           override fun onStart(id: String?) {}
           override fun onDone(id: String?) { main.post { finish() } }

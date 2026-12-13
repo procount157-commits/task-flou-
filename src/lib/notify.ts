@@ -99,7 +99,8 @@ export async function syncReminders(habits: Habit[], tasks: DailyTask[], labels:
 }
 
 /* ───────── hourly check-in ───────── */
-export type CheckinSettings = { enabled: boolean; from: string; to: string; every?: number };
+export type CheckinSettings = { enabled: boolean; from: string; to: string; every?: number; tone?: ChimeTone };
+export type ChimeTone = 'harp' | 'drop' | 'kalimba' | 'bowl' | 'qanun' | 'none';
 // on by default: the hourly question is the heart of the app
 export const CHECKIN_DEFAULTS: CheckinSettings = { enabled: true, from: '07:00', to: '23:00' };
 
@@ -135,6 +136,8 @@ export async function scheduleCheckins(s: CheckinSettings, card: HourlyCard): Pr
 
 /* ───────── alarms ───────── */
 
+const TUNES = ['dawn', 'piano', 'qanun', 'oud', 'kalimba', 'spring', 'bells', 'energy'];
+const alarmFile = (sound: string) => `alarm_${sound}.${TUNES.includes(sound) ? 'mp3' : 'wav'}`;
 const NAGS = [0, 1, 2, 3, 4, 6, 8, 10];
 const DAYS_AHEAD = 6;
 const alarmKey = (id: string, date: string, k: number) => `alarm-${id}-${date}-${k}`;
@@ -157,9 +160,9 @@ export async function scheduleAlarms(alarms: Alarm[], title: string): Promise<bo
     return true;
   }
   if (Platform.OS === 'android')
-    for (const sound of ['ambulance', 'whistle', 'wail', 'police', 'klaxon', 'beeper', 'buzzer', 'bell', 'alert'])
+    for (const sound of new Set(alarms.map((a) => a.sound)))
       await Notifications.setNotificationChannelAsync(`alarm-${sound}`, {
-        name: `Alarm (${sound})`, importance: Notifications.AndroidImportance.MAX, sound: `alarm_${sound}.wav`, bypassDnd: true,
+        name: `Alarm (${sound})`, importance: Notifications.AndroidImportance.MAX, sound: alarmFile(sound), bypassDnd: true,
         vibrationPattern: [0, 800, 400, 800, 400, 800], lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
         audioAttributes: { usage: Notifications.AndroidAudioUsage.ALARM, contentType: Notifications.AndroidAudioContentType.SONIFICATION },
       });
@@ -177,7 +180,7 @@ export async function scheduleAlarms(alarms: Alarm[], title: string): Promise<bo
         if (when.getTime() <= now) continue;
         await Notifications.scheduleNotificationAsync({
           identifier: id,
-          content: { title: `⏰ ${title}`, body: `${a.time}${a.label ? ' · ' + a.label : ''}`, sound: `alarm_${a.sound}.wav`, sticky: true, autoDismiss: false, priority: Notifications.AndroidNotificationPriority.MAX, data: { url: `/alarm?ring=${a.id}` } },
+          content: { title: `⏰ ${title}`, body: `${a.time}${a.label ? ' · ' + a.label : ''}`, sound: alarmFile(a.sound), sticky: true, autoDismiss: false, priority: Notifications.AndroidNotificationPriority.MAX, data: { url: `/alarm?ring=${a.id}` } },
           trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when, channelId: `alarm-${a.sound}` },
         }).catch((e) => logError('schedule', e));
       }

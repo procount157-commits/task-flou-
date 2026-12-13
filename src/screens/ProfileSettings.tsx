@@ -6,7 +6,6 @@ import { isDate, isTime } from '@/lib/dates';
 import { useKV } from '@/lib/db';
 import { CalInfo, listWritableCalendars, syncAllTasks } from '@/lib/devicecal';
 import { NUDGE_DEFAULTS, NudgeSettings, refreshNudges } from '@/lib/nudges';
-import { museBank } from '@/lib/museBank';
 import { speakNative } from '@/lib/phonelock';
 import { AISettings, getAI, setAI } from '@/lib/integrations';
 import { initNotifications } from '@/lib/notify';
@@ -130,7 +129,7 @@ export default function ProfileSettings() {
           {nudge.morning ? <TimeField label={t.nudge.morningAt} value={nudge.morningAt} allowClear={false} onChange={(v) => v && saveNudge({ ...nudge, morningAt: v })} /> : null}
           <Toggle label={`📋 ${t.nudge.reviewToggle}`} value={nudge.review} onChange={(review) => saveNudge({ ...nudge, review })} />
           <Toggle label={`🔊 ${t.nudge.speakToggle}`} value={nudge.speak} onChange={(speak) => saveNudge({ ...nudge, speak })} />
-          <Btn kind="ghost" title={`🔊 ${t.nudge.test}`} onPress={() => speakNative(`${t.muse.card.title} ${museBank(lang)[0].q}`)} />
+          <Btn kind="ghost" title={`🔊 ${t.nudge.test}`} onPress={() => speakNative(t.nudge.title)} />
         </Card>
       </Section>
 

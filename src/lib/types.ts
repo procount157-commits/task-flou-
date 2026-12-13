@@ -364,9 +364,10 @@ export interface ActivityLog extends Base {
   audio_urls?: string[];
 }
 
-export type AlarmSound = 'ambulance' | 'whistle' | 'wail' | 'police' | 'klaxon' | 'beeper' | 'buzzer' | 'bell' | 'alert';
+export type AlarmTune = 'dawn' | 'piano' | 'qanun' | 'oud' | 'kalimba' | 'spring' | 'bells' | 'energy';
+export type AlarmSound = AlarmTune | 'ambulance' | 'whistle' | 'wail' | 'police' | 'klaxon' | 'beeper' | 'buzzer' | 'bell' | 'alert';
 // `tone`, when set, is a ringtone picked from the phone and replaces the built-in `sound`
-export type Alarm = { id: string; time: string; days: number[]; sound: AlarmSound; tone?: { uri: string; title: string }; challenge: AlarmChallenge; puzzles?: PuzzleKind[]; rounds?: number; level?: Level; enabled: boolean; label?: string };
+export type Alarm = { id: string; time: string; days: number[]; sound: AlarmSound; tone?: { uri: string; title: string }; challenge: AlarmChallenge; puzzles?: PuzzleKind[]; rounds?: number; level?: Level; vibe?: 'max' | 'soft' | 'off'; rise?: boolean; say?: boolean; enabled: boolean; label?: string };
 
 export interface EntityMap {
   ActivityLog: ActivityLog;

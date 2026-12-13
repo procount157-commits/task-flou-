@@ -31,7 +31,7 @@ export async function refreshMuse(lang: Lang): Promise<boolean> {
 export const myMuse = async (lang: Lang) => museBank(lang, (await kv.get<{ items?: MuseQuestion[] }>('muse:mine', {})).items ?? []);
 
 /** Everything the phone needs to ask the hour's question and run its timer while the app is closed. */
-export async function hourlyCard(t: Translations, lang: Lang, every = 1): Promise<HourlyCard> {
+export async function hourlyCard(t: Translations, lang: Lang, every = 1, tone = 'harp'): Promise<HourlyCard> {
   const goals = await openGoals();
-  return { ...t.muse.card, muse: await myMuse(lang), goal: (goals.find((g) => g.priority === 'high') ?? goals[0])?.title, every };
+  return { ...t.muse.card, muse: await myMuse(lang), goal: (goals.find((g) => g.priority === 'high') ?? goals[0])?.title, every, tone };
 }

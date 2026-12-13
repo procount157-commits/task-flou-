@@ -14,7 +14,8 @@ import { closeHourly, overlayAllowed, overlayAvailable, overlayWanted, requestOv
 import { CHECKIN_DEFAULTS, CheckinSettings, scheduleCheckins } from '@/lib/notify';
 import { NoTelegramError, sendTelegram } from '@/lib/telegram';
 import type { ActivityLog } from '@/lib/types';
-import { Btn, Card, Chips, Empty, IconBtn, Input, Row, Screen, Section, Suggest, Toggle, Txt, notice } from '@/ui/kit';
+import { Btn, Card, Chips, Empty, IconBtn, Input, Row, Screen, Section, Suggest, Toggle, Txt, notice, opts } from '@/ui/kit';
+import { playChime } from '@/ui/chimes';
 import { Segmented } from '@/ui/motion';
 import { TimeField } from '@/ui/pickers';
 import { AudioClip, VoiceToText } from '@/ui/shared';
@@ -124,7 +125,7 @@ export default function Checkin() {
 
   const apply = async (next: CheckinSettings) => {
     await setSettings(next);
-    const card = await hourlyCard(t, lang, next.every);
+    const card = await hourlyCard(t, lang, next.every, next.tone);
     if (await scheduleCheckins(next, card)) await kv.set('sched:checkin', JSON.stringify(['muse-v1', next, card]));
   };
   const summary = () => mine.map((l) => `${l.time} — ${(l.dialog ?? []).filter((d) => d.role === 'me').map((d) => d.text).join(' / ') || l.text || '🎤'}`).join('\n');
@@ -231,6 +232,8 @@ export default function Checkin() {
             <View style={{ flex: 1 }}><TimeField label={t.checkin.from} value={settings.from} allowClear={false} onChange={(v) => v && apply({ ...settings, from: v })} /></View>
             <View style={{ flex: 1 }}><TimeField label={t.checkin.to} value={settings.to} allowClear={false} onChange={(v) => v && apply({ ...settings, to: v })} /></View>
           </Row>
+          <Txt v="muted">{t.muse.tone}</Txt>
+          <Chips options={opts(t.muse.tones)} value={settings.tone ?? 'harp'} onChange={(tone) => { apply({ ...settings, tone }); playChime(tone); }} />
           {overlayAvailable ? (
             <>
               <Toggle label={t.muse.overlay} value={overlayOn} onChange={(on) => { setOverlayWanted(on); setOverlayOn(on); if (on && !overlayAllowed()) requestOverlay(); }} />

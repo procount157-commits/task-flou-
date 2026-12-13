@@ -9,7 +9,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlarmRules, PUZZLE_KINDS, Puzzle, PuzzleKind, makePuzzle, nextKind, slideMove, slideSolved } from '@/core/puzzles';
 import { GOAL_METRES, metresWalked, walkDone, walkSample, walkStart } from '@/core/walk';
 import { useLang } from '@/ctx/Lang';
-import { duckAlarm } from '@/lib/phonelock';
+import { wakeLines } from '@/lib/museBank';
+import { alarmWalking, duckAlarm } from '@/lib/phonelock';
 import { OUT, Tap, haptic } from '@/ui/motion';
 import { Text } from '@/ui/text';
 
@@ -295,6 +296,11 @@ function Walk({ onDone, onMissing }: { onDone: () => void; onMissing: () => void
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const left = Math.max(0, Math.ceil(GOAL_METRES - shown.metres));
+  // the phone's own shaking would hide the steps, so it leaves gaps until the walk is over
+  useEffect(() => {
+    alarmWalking(true);
+    return () => alarmWalking(false);
+  }, []);
   const way = useSharedValue(0);
   useEffect(() => {
     way.value = withTiming(shown.metres / GOAL_METRES, { duration: 450, easing: OUT });
@@ -309,6 +315,24 @@ function Walk({ onDone, onMissing }: { onDone: () => void; onMissing: () => void
         <View style={{ height: 10, borderRadius: 5, backgroundColor: LINE, overflow: 'hidden' }}><Animated.View style={[{ height: 10, borderRadius: 5, backgroundColor: '#ffd27a' }, bar]} /></View>
       </View>
       <Text style={{ color: shown.shaking ? '#ffd27a' : 'rgba(255,255,255,0.8)', fontSize: 15, textAlign: 'center', minHeight: 50 }}>{shown.shaking ? t.alarm.noShaking : t.alarm.walkHow}</Text>
+    </View>
+  );
+}
+
+/** The wake-up lines, one at a time over whatever is being solved. */
+function Lines() {
+  const { lang, dir } = useLang();
+  const [lines] = useState(() => wakeLines(lang));
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setI((n) => n + 1), 7000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <View style={{ minHeight: 70, justifyContent: 'center', marginTop: 8 }}>
+      <Animated.View key={i} entering={FadeIn.duration(600)}>
+        <Text style={{ color: '#ffe3ae', fontSize: 19, lineHeight: 32, fontWeight: '600', textAlign: 'center', writingDirection: dir }}>{lines[i % lines.length]}</Text>
+      </Animated.View>
     </View>
   );
 }
@@ -387,6 +411,7 @@ export function PuzzleRun({ rules: asked, heading, onDone, onQuit }: { rules: Al
         </View>
       </View>
       {heading ? <Text style={{ color: WHITE, fontSize: 30, fontWeight: '700', textAlign: 'center', marginTop: 18 }}>{heading}</Text> : null}
+      {!onQuit ? <Lines /> : null}
       <Animated.View style={[{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 22 }, jolt]}>
         {walking ? <Walk onDone={walked} onMissing={noSensor} /> : puzzle && Board && !over ? (
           <Animated.View key={turn} entering={FadeInDown.duration(320)} style={{ alignItems: 'center', gap: 22, alignSelf: 'stretch' }}>

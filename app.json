@@ -65,7 +65,20 @@
             "./assets/sounds/alarm_buzzer.wav",
             "./assets/sounds/alarm_bell.wav",
             "./assets/sounds/alarm_alert.wav",
-            "./assets/sounds/notify_chime.wav"
+            "./assets/sounds/notify_chime.wav",
+            "./assets/sounds/alarm_dawn.mp3",
+            "./assets/sounds/alarm_piano.mp3",
+            "./assets/sounds/alarm_qanun.mp3",
+            "./assets/sounds/alarm_oud.mp3",
+            "./assets/sounds/alarm_kalimba.mp3",
+            "./assets/sounds/alarm_spring.mp3",
+            "./assets/sounds/alarm_bells.mp3",
+            "./assets/sounds/alarm_energy.mp3",
+            "./assets/sounds/chime_harp.mp3",
+            "./assets/sounds/chime_drop.mp3",
+            "./assets/sounds/chime_kalimba.mp3",
+            "./assets/sounds/chime_bowl.mp3",
+            "./assets/sounds/chime_qanun.mp3"
           ]
         }
       ],
