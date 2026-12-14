@@ -171,7 +171,7 @@ tapw '15 د'; wshot v17-card-timer 2
 go "checkin"; shot v17-checkin 4
 adb shell dumpsys notification --noredact 2>/dev/null | grep -E "android.title=|chronometerCountDown|android.showChronometer" | head -20 > out/v17-notes.txt
 # left alone, the card goes by itself within a minute
-go "phone"; adb shell input swipe 160 560 160 120 300; adb shell input swipe 160 560 160 120 300; sleep 1; tap 'جرّب الآن'; sleep 62; wshot v17-card-gone 2
+go "phone"; adb shell input swipe 160 560 160 120 300; adb shell input swipe 160 560 160 120 300; sleep 1; tap 'جرّب الآن'; sleep 20; wshot v17-card-pause 1; adb shell input swipe 160 500 160 630 200; sleep 2; say "card after a swipe during the pause: $(adb shell dumpsys window windows | grep -c 'Window{.*com.procount.hayati.*' )"; sleep 75; wshot v17-card-gone 2
 # a battery saver kills the process: the clock must come back by itself
 adb shell input keyevent 3; sleep 1; P=$(adb shell pidof $PKG); adb shell kill -9 $P; sleep 12
 say "killed $P, back as: $(adb shell pidof $PKG) clock: $(svc HourService)"

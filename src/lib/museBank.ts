@@ -125,3 +125,18 @@ const WAKE: Record<Lang, string[]> = {
   ],
 };
 export const wakeLines = (lang: Lang = 'ar') => [...WAKE[lang]].sort(() => Math.random() - 0.5);
+
+// Asked during the hour card's minute of pause, before the phone takes over.
+const PAUSE: Record<Lang, string[]> = {
+  ar: [
+    'هل تريد حقاً استخدام الهاتف الآن؟', 'أم أنك تشعر بالملل فقط؟', 'هل تهرب من شيء؟ ما هو؟', 'ما المهمة التي لو أنجزتها الآن ستصبح أفضل؟',
+    'ماذا سيقول عنك نفسك بعد ساعة؟', 'ما الخطوة الصغيرة التي تؤجّلها؟', 'هل هذا ما اخترته، أم ما جذبك؟', 'لو أُغلق الهاتف الآن، ماذا ستفعل؟',
+    'ما الذي يستحق انتباهك في هذه اللحظة؟', 'خذ نفساً عميقاً… ماذا تشعر الآن؟',
+  ],
+  en: [
+    'Do you really want to use the phone now?', 'Or are you just bored?', 'Are you running from something? What?', 'Which task, done now, would make you better?',
+    'What will you say about this hour an hour from now?', 'What small step are you putting off?', 'Did you choose this, or did it pull you?', 'If the phone switched off now, what would you do?',
+    'What deserves your attention right now?', 'Take a deep breath… what do you feel?',
+  ],
+};
+export const pauseLines = (lang: Lang = 'ar') => [PAUSE[lang][0], ...PAUSE[lang].slice(1).sort(() => Math.random() - 0.5)];

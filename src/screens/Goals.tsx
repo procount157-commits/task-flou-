@@ -13,7 +13,8 @@ import { ExtractDataFromUploadedFile, col, pickDocument, splitGoal } from '@/lib
 import { avg, childLevel, goalProgress, grantReward, LEVELS, pct } from '@/lib/logic';
 import type { Goal, GoalLevel, GoalStatus, Priority } from '@/lib/types';
 import { HBars } from '@/ui/charts';
-import { Badge, Btn, Card, Check, Empty, IconBtn, Loading, Progress, Row, Screen, Sheet, Tabs, Txt, confirm, notice } from '@/ui/kit';
+import { Badge, Btn, Card, Check, Loading, Progress, Row, Screen, Sheet, Tabs, Txt, confirm, notice } from '@/ui/kit';
+import { ListGroup, ListRow, MoreBtn, Tile } from '@/ui/list';
 import { useCelebrate } from '@/ui/shared';
 
 const NEXT_STATUS: Record<GoalStatus, GoalStatus> = { not_started: 'in_progress', in_progress: 'completed', completed: 'completed', cancelled: 'not_started' };
@@ -36,6 +37,7 @@ export default function Goals() {
   const [proposal, setProposal] = useState<{ parent: Goal; items: { title: string; on: boolean }[] } | null>(null);
   const [summary, setSummary] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [menu, setMenu] = useState<Goal | 'page' | null>(null);
   const down = childLevel(level);
   const list = goals.items.filter((g) => g.level === level);
 
@@ -127,13 +129,19 @@ export default function Goals() {
   return (
     <Screen>
       <Tabs options={LEVELS.map((l) => ({ value: l, label: t.level[l] }))} value={level} onChange={(l) => router.replace(`/goals/${l}` as any)} />
-      <Row wrap>
-        <Btn title={`+ ${t.goals.add}`} onPress={() => openForm(level, {})} style={{ flexGrow: 1 }} />
-        <Btn kind="ghost" title={`🌍 ${t.goals.lifeSummary}`} onPress={() => setSummary(true)} />
-        <Btn kind="ghost" title={`⬆ ${t.goals.importCsv}`} onPress={importCsv} />
+      <Row>
+        <Btn title={`+ ${t.goals.add}`} onPress={() => openForm(level, {})} style={{ flex: 1 }} />
+        <MoreBtn label={t.goals.more} onPress={() => setMenu('page')} />
       </Row>
 
-      {goals.loading ? <Loading /> : !list.length ? <Empty icon="🎯" text={t.goals.empty} /> : list.map((g) => {
+      {goals.loading ? <Loading /> : !list.length ? (
+        <View style={{ alignItems: 'center', paddingVertical: 36, paddingHorizontal: 18, gap: 10 }}>
+          <Tile icon="flag" color={c.primary} size={64} />
+          <Txt v="sub" center style={{ marginTop: 6 }}>{t.goals.emptyLead}</Txt>
+          <Txt v="muted" center style={{ lineHeight: 21 }}>{t.goals.emptyHint}</Txt>
+          <Btn kind="ghost" title={`✨ ${t.goals.aiPlan}`} onPress={() => router.push('/plan' as any)} style={{ marginTop: 6, paddingHorizontal: 22 }} />
+        </View>
+      ) : list.map((g) => {
         const kids = goals.items.filter((x) => x.parent_id === g.id);
         const parent = goals.items.find((x) => x.id === g.parent_id);
         const progress = goalProgress(g, goals.items);
@@ -142,14 +150,14 @@ export default function Goals() {
           <Card key={g.id} style={{ borderStartWidth: 4, borderStartColor: g.color ?? c.primary }} onPress={() => router.push(`/goal?id=${g.id}` as any)}>
             <Row>
               <Check on={g.status === 'completed'} onPress={() => advance(g)} />
-              <View style={{ flex: 1 }}>
-                <Txt style={{ fontWeight: '600' }}>{g.title}</Txt>
-                {g.description ? <Txt v="muted">{g.description}</Txt> : null}
+              <View style={{ flex: 1, gap: 2 }}>
+                <Txt style={{ fontWeight: '600', fontSize: 15.5 }}>{g.title}</Txt>
+                {g.description ? <Txt v="muted" numberOfLines={2}>{g.description}</Txt> : null}
               </View>
+              <MoreBtn label={t.goals.more} onPress={() => setMenu(g)} />
             </Row>
             <Row wrap gap={4}>
               <Badge text={t.goalStatus[g.status ?? 'not_started']} color={g.status === 'completed' ? c.success : undefined} />
-              <Badge text={t.prio[g.priority ?? 'medium']} />
               {g.due_date ? <Badge text={`📅 ${g.due_date}`} color={g.due_date < today() && g.status !== 'completed' ? c.danger : undefined} /> : null}
               {kids.length ? <Badge text={`${kids.length} ${t.goals.children}`} color={c.primary} /> : null}
               {parent ? <Badge text={`↑ ${parent.title}`} /> : null}
@@ -173,16 +181,28 @@ export default function Goals() {
                 )) : null}
               </View>
             ) : null}
-            <Row wrap gap={2}>
-              {down ? <Btn small kind="ghost" title={`🤖 ${t.c.aiSplit}`} loading={busy === g.id} onPress={() => split(g)} /> : null}
-              {down ? <Btn small kind="ghost" title={`+ ${t.goals.addChild}`} onPress={() => openForm(down, { parent_id: g.id, color: g.color })} /> : null}
-              {g.due_date ? <IconBtn icon="📅" label={t.c.gcal} onPress={() => exportGoal(g)} /> : null}
-              <IconBtn icon="✏️" label={t.c.edit} onPress={() => openForm(level, g)} />
-              <IconBtn icon="🗑" label={t.c.delete} onPress={() => remove(g)} />
-            </Row>
+            {busy === g.id ? <Txt v="small">🤖 …</Txt> : null}
           </Card>
         );
       })}
+
+      <Sheet visible={!!menu} onClose={() => setMenu(null)} title={menu === 'page' ? t.goals.more : menu?.title}>
+        {menu === 'page' ? (
+          <ListGroup>
+            <ListRow title={t.goals.aiPlan} icon="sparkles" color="#7950f2" onPress={() => { setMenu(null); router.push('/plan' as any); }} />
+            <ListRow title={t.goals.lifeSummary} icon="earth" color="#12b886" onPress={() => { setMenu(null); setSummary(true); }} />
+            <ListRow title={t.goals.importCsv} icon="cloud-upload" color="#4c6ef5" onPress={() => { setMenu(null); importCsv(); }} />
+          </ListGroup>
+        ) : menu ? (
+          <ListGroup>
+            {down ? <ListRow title={t.goals.split} icon="sparkles" color="#7950f2" onPress={() => { const g = menu; setMenu(null); split(g); }} /> : null}
+            {down ? <ListRow title={t.goals.addChild} icon="git-branch" color="#12b886" onPress={() => { const g = menu; setMenu(null); openForm(down, { parent_id: g.id, color: g.color }); }} /> : null}
+            <ListRow title={t.c.edit} icon="create-outline" color="#4c6ef5" onPress={() => { const g = menu; setMenu(null); openForm(level, g); }} />
+            {menu.due_date ? <ListRow title={t.c.gcal} icon="calendar-outline" color="#f59f00" onPress={() => { exportGoal(menu); setMenu(null); }} /> : null}
+            <ListRow title={t.c.delete} icon="trash-outline" danger end={null} onPress={() => { const g = menu; setMenu(null); remove(g); }} />
+          </ListGroup>
+        ) : null}
+      </Sheet>
 
       <GoalForm visible={!!form} initial={form ?? undefined} level={formLevel} onClose={() => setForm(null)} />
 

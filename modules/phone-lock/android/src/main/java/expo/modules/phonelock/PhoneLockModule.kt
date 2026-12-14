@@ -170,6 +170,10 @@ class PhoneLockModule : Module() {
       context.getSharedPreferences(Hourly.PREFS, Context.MODE_PRIVATE).edit().putBoolean("speak", on).apply()
     }
 
+    Function("setReminderTone") { tone: String ->
+      context.getSharedPreferences(Hourly.PREFS, Context.MODE_PRIVATE).edit().putString("reminderTone", tone).apply()
+    }
+
     Function("speak") { text: String ->
       Speaker.say(context, text)
     }

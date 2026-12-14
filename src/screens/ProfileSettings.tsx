@@ -3,14 +3,15 @@ import React, { useEffect, useState } from 'react';
 import { useAuth, useProfile } from '@/ctx/Auth';
 import { useLang, useTheme } from '@/ctx/Lang';
 import { isDate, isTime } from '@/lib/dates';
-import { useKV } from '@/lib/db';
+import { db, useKV } from '@/lib/db';
 import { CalInfo, listWritableCalendars, syncAllTasks } from '@/lib/devicecal';
 import { NUDGE_DEFAULTS, NudgeSettings, refreshNudges } from '@/lib/nudges';
 import { speakNative } from '@/lib/phonelock';
 import { AISettings, getAI, setAI } from '@/lib/integrations';
-import { initNotifications } from '@/lib/notify';
+import { ReminderTone, initNotifications, reminderTone, setReminderTone, syncReminders } from '@/lib/notify';
+import { playChime } from '@/ui/chimes';
 import { NoTelegramError, TG_DEFAULTS, TelegramSettings, detectChatId, getTelegram, sendTelegram, setTelegram } from '@/lib/telegram';
-import { Btn, Card, Chips, Input, Screen, Section, Toggle, Txt, notice } from '@/ui/kit';
+import { Btn, Card, Chips, Input, Screen, Section, Toggle, Txt, notice, opts } from '@/ui/kit';
 import { DateField, TimeField } from '@/ui/pickers';
 import { DaysPicker } from '@/ui/shared';
 
@@ -19,6 +20,10 @@ export default function ProfileSettings() {
   const { t, lang } = useLang();
   const { user } = useAuth();
   const { profile, updateProfile } = useProfile();
+  const [tone, setTone] = useState<ReminderTone>('classic');
+  useEffect(() => {
+    reminderTone().then(setTone);
+  }, []);
   const [f, setF] = useState<Record<string, string>>({});
   const [days, setDays] = useState<number[]>([]);
   const [ai, setAi] = useState<AISettings | null>(null);
@@ -128,6 +133,13 @@ export default function ProfileSettings() {
           <Toggle label={`☀️ ${t.nudge.morningToggle}`} value={nudge.morning} onChange={(morning) => saveNudge({ ...nudge, morning })} />
           {nudge.morning ? <TimeField label={t.nudge.morningAt} value={nudge.morningAt} allowClear={false} onChange={(v) => v && saveNudge({ ...nudge, morningAt: v })} /> : null}
           <Toggle label={`📋 ${t.nudge.reviewToggle}`} value={nudge.review} onChange={(review) => saveNudge({ ...nudge, review })} />
+          <Txt v="muted">{t.nudge.tone}</Txt>
+          <Chips options={opts(t.nudge.tones)} value={tone} onChange={async (v) => {
+            setTone(v);
+            playChime(v);
+            await setReminderTone(v);
+            syncReminders(await db.list('Habit'), await db.list('DailyTask'), { habit: t.notif.habit, task: t.notif.highTask });
+          }} />
           <Toggle label={`🔊 ${t.nudge.speakToggle}`} value={nudge.speak} onChange={(speak) => saveNudge({ ...nudge, speak })} />
           <Btn kind="ghost" title={`🔊 ${t.nudge.test}`} onPress={() => speakNative(t.nudge.title)} />
         </Card>

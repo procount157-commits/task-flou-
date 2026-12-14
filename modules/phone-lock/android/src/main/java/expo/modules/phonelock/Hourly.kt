@@ -128,6 +128,24 @@ object Hourly {
     return channel
   }
 
+  /** The reminders' tone the user picked: the old three notes, or one of the hour's chimes. */
+  fun tone(context: Context) = prefs(context).getString("reminderTone", "classic") ?: "classic"
+  fun toneId(context: Context, base: String) = base + "-" + tone(context)
+
+  /** Like [loudChannel], with the picked tone; the other tones' channels are cleared away. */
+  fun toneChannel(context: Context, base: String, name: String): NotificationChannel {
+    val id = toneId(context, base)
+    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    manager.notificationChannels.filter { it.id.startsWith(base) && it.id != id }.forEach { manager.deleteNotificationChannel(it.id) }
+    val channel = loudChannel(context, id, name)
+    val t = tone(context)
+    if (t != "classic") channel.setSound(
+      Uri.parse("android.resource://" + context.packageName + "/raw/chime_" + t),
+      AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+    )
+    return channel
+  }
+
   /** A high-importance channel with the app's own loud chime and a strong vibration. */
   fun loudChannel(context: Context, id: String, name: String): NotificationChannel {
     val channel = NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH)

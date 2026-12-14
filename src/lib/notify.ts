@@ -3,13 +3,38 @@ import { Platform } from 'react-native';
 
 import { parse, today } from './dates';
 import { logError } from './errlog';
-import { HourlyCard, hourlyCardAvailable, nativeAlarmAvailable, setHourlyCard, syncNativeAlarms } from './phonelock';
+import { kv } from './db';
+import { HourlyCard, hourlyCardAvailable, setNativeTone, nativeAlarmAvailable, setHourlyCard, syncNativeAlarms } from './phonelock';
 import type { Alarm, DailyTask, Habit } from './types';
 
 const native = Platform.OS !== 'web';
 // the app's own loud three-note chime, and the channel that carries it
-const CHIME = 'notify_chime.wav';
-const MAIN = 'main';
+const CLASSIC = 'notify_chime.wav';
+// the reminders' tone; Android fixes a channel's sound, so each tone has a channel of its own
+export type ReminderTone = 'classic' | 'harp' | 'drop' | 'kalimba' | 'bowl' | 'qanun';
+let tone: ReminderTone = 'classic';
+let CHIME = CLASSIC;
+let MAIN = 'main';
+const useTone = (t: ReminderTone) => {
+  tone = t;
+  CHIME = t === 'classic' ? CLASSIC : `chime_${t}.mp3`;
+  MAIN = t === 'classic' ? 'main' : `main-${t}`;
+};
+const makeChannel = () =>
+  Notifications.setNotificationChannelAsync(MAIN, {
+    name: 'Reminders', importance: Notifications.AndroidImportance.MAX, sound: CHIME, vibrationPattern: [0, 350, 150, 350, 150, 500],
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+  });
+export const reminderTone = () => kv.get<ReminderTone>('notify:tone', 'classic');
+
+/** Changes the sound of every reminder; the next sync re-books them on the new channel. */
+export async function setReminderTone(t: ReminderTone) {
+  await kv.set('notify:tone', t);
+  setNativeTone(t);
+  useTone(t);
+  lastSignature = '';
+  if (native && Platform.OS === 'android') await makeChannel().catch((e) => logError('channel', e));
+}
 let ready: Promise<boolean> | undefined;
 let lastSignature = '';
 
@@ -21,12 +46,8 @@ export function initNotifications(): Promise<boolean> {
       Notifications.setNotificationHandler({
         handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: false, shouldShowBanner: true, shouldShowList: true }),
       });
-      if (Platform.OS === 'android')
-        // a new channel id, because Android never changes the sound of a channel that already exists
-        await Notifications.setNotificationChannelAsync(MAIN, {
-          name: 'Reminders', importance: Notifications.AndroidImportance.MAX, sound: CHIME, vibrationPattern: [0, 350, 150, 350, 150, 500],
-          lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
-        });
+      useTone(await reminderTone());
+      if (Platform.OS === 'android') await makeChannel();
       const cur = await Notifications.getPermissionsAsync();
       const granted = cur.granted || (await Notifications.requestPermissionsAsync()).granted;
       // a refusal is not remembered, so the next attempt asks again instead of failing for good
@@ -71,6 +92,7 @@ export async function syncReminders(habits: Habit[], tasks: DailyTask[], labels:
   // rebuilding every reminder is slow on a phone, so it only happens when something that affects them changed
   const signature = JSON.stringify([
     day,
+    tone,
     habits.map((h) => [h.id, h.title, h.time, h.repeat_days, h.is_active, h.end_date]),
     tasks.filter((t) => t.priority === 'high' && !t.completed && t.time && t.date >= day && !t.parent_id).map((t) => [t.id, t.title, t.date, t.time]),
   ]);

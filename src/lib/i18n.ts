@@ -94,16 +94,22 @@ const ar = {
     suggested: 'الخطوات المقترحة', linkedTasks: 'المهام المرتبطة',
   },
   habits: {
-    add: 'إضافة عادة', templates: 'قوالب جاهزة', streak: 'أيام', notToday: 'ليس اليوم', frequency: 'التكرار', targetDays: 'الهدف بالأيام',
+    add: 'إضافة عادة', templates: 'قوالب جاهزة', tplHint: 'اضغط عادة لتضيفها فوراً، وعدّلها متى شئت.', everyDay: 'كل يوم', min: '{n} د', added: 'أُضيفت', miniTitle: 'ابدأ بعادات صغيرة', miniSub: '5 دقائق أو أقل، مع تذكير', challenge: 'تحدٍّ {n} يوماً', times: '{n} مرات في اليوم', at: 'الساعة {t}', options: 'خيارات العادة', streak: 'أيام', notToday: 'ليس اليوم', frequency: 'التكرار', targetDays: 'الهدف بالأيام',
     dailyCount: 'مرات في اليوم', weeklyTarget: 'الهدف الأسبوعي', active: 'نشطة', last7: 'آخر 7 أيام', empty: 'لا عادات بعد — ابدأ بقالب جاهز',
     exportGcal: 'تصدير لـ Google Calendar', reminderTitle: 'حان وقت عادتك', paused: 'موقوفة',
     tpl: { exercise: 'تمارين رياضية', reading: 'قراءة', water: 'شرب الماء', meditation: 'التأمل', journal: 'كتابة اليومية', sleep: 'النوم مبكراً', noPhone: 'عدم الهاتف بعد الاستيقاظ' },
+  },
+  moreMenu: {
+    plan: 'خطّط يومك', wake: 'الصباح والتركيز', grow: 'التأمل والنمو', life: 'الحياة', app: 'التطبيق',
+    planSub: 'حوّل هدفاً إلى مهام بالذكاء', reviewSub: 'نظرة على أسبوعك', matrixSub: 'المهم قبل العاجل', habitsSub: 'سلاسل يومية صغيرة',
+    alarmSub: 'ألغاز ومشي 10 أمتار', lockSub: 'ساعات بلا هاتف', phoneSub: 'حتى تصل الأسئلة والمنبّه', checkSub: 'تأكّد أن كل شيء يعمل',
+    lang: 'اللغة', langNow: 'English', dark: 'داكن', light: 'فاتح',
   },
   goals: {
     deleteTree: 'تحت هذا الهدف {g} هدفاً فرعياً و{t} مهمة. ماذا تحذف؟', deleteOnly: 'الهدف وحده', deleteAll: 'الهدف وكل ما تحته',
     add: 'إضافة هدف', parent: 'الهدف الأعلى', children: 'أهداف فرعية', lifeSummary: 'ملخص الحياة', autoProgress: 'احسب التقدم من الأهداف الفرعية',
     dueDate: 'تاريخ الاستحقاق', empty: 'لا أهداف في هذا المستوى', lowest: 'هذا أدنى مستوى — لا يمكن تقسيمه', suggestions: 'أهداف فرعية مقترحة',
-    count: 'عدد الأهداف', completion: 'نسبة الإنجاز', rewards: 'المكافآت', level: 'المستوى', importCsv: 'استيراد أهداف من CSV',
+    count: 'عدد الأهداف', completion: 'نسبة الإنجاز', rewards: 'المكافآت', level: 'المستوى', importCsv: 'استيراد أهداف من CSV', more: 'خيارات', emptyLead: 'ابدأ بهدف واحد واضح', emptyHint: 'اكتب ما تريده في هذا المدى، أو دع الذكاء يقترح خطة كاملة.', aiPlan: 'خطة بالذكاء', split: 'قسّم بالذكاء',
     addChild: 'إضافة هدف فرعي',
   },
   journal: {
@@ -283,7 +289,7 @@ const ar = {
   nudge: {
     title: 'تذكير بهدفك', morning: 'صباح الخير — أهم مهام اليوم', emptyDay: 'لا مهام لليوم بعد — افتح «يومي» واطلب ترتيب يومك', review: 'حان وقت مراجعة أسبوعك — دقيقتان تكفي',
     settings: 'التنبيهات الذكية', goalsToggle: 'ذكّرني بأهدافي وأحلامي (يكتبها الذكاء الاصطناعي)', timesNow: 'الأوقات', morningToggle: 'موجز الصباح بأهم 3 مهام', morningAt: 'وقت الموجز',
-    reviewToggle: 'تذكير المراجعة الأسبوعية (الجمعة 6 مساءً)', speakToggle: 'اقرأ تذكيرات الأهداف بصوت مسموع', test: 'جرّب الصوت',
+    reviewToggle: 'تذكير المراجعة الأسبوعية (الجمعة 6 مساءً)', speakToggle: 'اقرأ تذكيرات الأهداف بصوت مسموع', tone: 'نغمة الرسائل والتذكيرات', tones: { classic: 'الجرس الأصلي', harp: 'قيثارة', drop: 'قطرات', kalimba: 'كاليمبا', bowl: 'وعاء هادئ', qanun: 'قانون' }, test: 'جرّب الصوت',
   },
   roadmap: {
     breakdown: 'خطّط لهذا الهدف معي', breakdownHint: 'أسألك أولاً عن النتيجة التي تريدها ودافعك ووقتك ومواردك وعوائقك، ثم أصمم خطة على مقاسك تراجعها وتعدّلها قبل أن يُحفظ أي شيء.',
@@ -502,16 +508,22 @@ const en: Translations = {
     suggested: 'Suggested steps', linkedTasks: 'Linked tasks',
   },
   habits: {
-    add: 'Add habit', templates: 'Templates', streak: 'days', notToday: 'Not today', frequency: 'Frequency', targetDays: 'Target in days',
+    add: 'Add habit', templates: 'Templates', tplHint: 'Tap a habit to add it now; change it any time.', everyDay: 'Every day', min: '{n} min', added: 'Added', miniTitle: 'Start with tiny habits', miniSub: '5 minutes or less, with a reminder', challenge: '{n}-day challenge', times: '{n} times a day', at: 'at {t}', options: 'Habit options', streak: 'days', notToday: 'Not today', frequency: 'Frequency', targetDays: 'Target in days',
     dailyCount: 'Times per day', weeklyTarget: 'Weekly target', active: 'Active', last7: 'Last 7 days', empty: 'No habits yet — start from a template',
     exportGcal: 'Export to Google Calendar', reminderTitle: 'Time for your habit', paused: 'Paused',
     tpl: { exercise: 'Exercise', reading: 'Reading', water: 'Drink water', meditation: 'Meditation', journal: 'Write journal', sleep: 'Sleep early', noPhone: 'No phone after waking' },
+  },
+  moreMenu: {
+    plan: 'Plan your day', wake: 'Mornings and focus', grow: 'Reflect and grow', life: 'Life', app: 'App',
+    planSub: 'Turn a goal into tasks with AI', reviewSub: 'A look back at your week', matrixSub: 'Important before urgent', habitsSub: 'Small daily chains',
+    alarmSub: 'Puzzles and a 10-metre walk', lockSub: 'Hours without the phone', phoneSub: 'So questions and alarms arrive', checkSub: 'Make sure everything works',
+    lang: 'Language', langNow: 'العربية', dark: 'Dark', light: 'Light',
   },
   goals: {
     deleteTree: 'This goal has {g} sub-goals and {t} tasks under it. What should be deleted?', deleteOnly: 'Only the goal', deleteAll: 'The goal and everything under it',
     add: 'Add goal', parent: 'Parent goal', children: 'sub-goals', lifeSummary: 'Life summary', autoProgress: 'Compute progress from sub-goals',
     dueDate: 'Due date', empty: 'No goals at this level', lowest: 'This is the lowest level — it cannot be split', suggestions: 'Suggested sub-goals',
-    count: 'Goals', completion: 'Completion', rewards: 'Rewards', level: 'Level', importCsv: 'Import goals from CSV',
+    count: 'Goals', completion: 'Completion', rewards: 'Rewards', level: 'Level', importCsv: 'Import goals from CSV', more: 'Options', emptyLead: 'Start with one clear goal', emptyHint: 'Write what you want at this range, or let the AI suggest a whole plan.', aiPlan: 'Plan with AI', split: 'Split with AI',
     addChild: 'Add sub-goal',
   },
   journal: {
@@ -692,7 +704,7 @@ const en: Translations = {
   nudge: {
     title: 'Your goal', morning: 'Good morning — today’s top tasks', emptyDay: 'No tasks for today yet — open My day and let the AI arrange it', review: 'Time for your weekly review — two minutes is enough',
     settings: 'Smart reminders', goalsToggle: 'Remind me of my goals and dreams (written by AI)', timesNow: 'Times', morningToggle: 'Morning brief with the top 3 tasks', morningAt: 'Brief time',
-    reviewToggle: 'Weekly review reminder (Friday 6 pm)', speakToggle: 'Read goal reminders aloud', test: 'Test the voice',
+    reviewToggle: 'Weekly review reminder (Friday 6 pm)', speakToggle: 'Read goal reminders aloud', tone: 'Message and reminder tone', tones: { classic: 'Original bell', harp: 'Harp', drop: 'Drops', kalimba: 'Kalimba', bowl: 'Singing bowl', qanun: 'Qanun' }, test: 'Test the voice',
   },
   roadmap: {
     breakdown: 'Plan this goal with me', breakdownHint: 'I first ask about the result you want, your motivation, time, resources and obstacles, then design a plan that fits you — you review and edit it before anything is saved.',

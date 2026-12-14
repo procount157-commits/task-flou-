@@ -25,6 +25,7 @@ type PhoneLockNative = {
   takeHourly?(): string;
   scheduleNudges?(json: string): void;
   setSpeak?(on: boolean): void;
+  setReminderTone?(tone: string): void;
   speak?(text: string): void;
   showLive?(title: string, text: string, endAt: number, url: string): void;
   clearLive?(): void;
@@ -99,7 +100,7 @@ export function syncLockSchedules(list: LockSchedule[]) {
 // Everything the phone needs to ask by itself while the app is closed: the bank of questions, the labels
 // on the card and the timer, and how many hours apart to ask.
 export type HourlyCard = {
-  title: string; muse: MuseQuestion[]; goal?: string; every: number; tone: string;
+  title: string; muse: MuseQuestion[]; goal?: string; every: number; tone: string; pause?: string[];
   hint: string; writeLabel: string; saveLabel: string; voiceLabel: string; okLabel: string; minutes: string;
   timerAsk: string; timerTitle: string; timerBody: string; timerOn: string; timerDone: string; timerDoneBody: string;
 };
@@ -172,6 +173,7 @@ export const pickRingtone = async (current = '') => (native ? native.pickRington
 export type Nudge = { at: number; title: string; body: string; url?: string };
 export const nudgesAvailable = !!native && typeof native.scheduleNudges === 'function';
 export const scheduleNudges = (list: Nudge[]) => safe((m) => (m.scheduleNudges?.(JSON.stringify(list)), true), false);
+export const setNativeTone = (tone: string) => safe((m) => m.setReminderTone?.(tone), undefined);
 export const setSpeakAloud = (on: boolean) => safe((m) => m.setSpeak?.(on), undefined);
 export const speakNative = (text: string) => safe((m) => m.speak?.(text), undefined);
 export const showLive = (title: string, text: string, endAt: number, url = 'hayati://day') => safe((m) => m.showLive?.(title, text, endAt, url), undefined);

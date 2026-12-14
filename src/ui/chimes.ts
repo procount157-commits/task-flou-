@@ -1,8 +1,9 @@
 import { createAudioPlayer } from 'expo-audio';
 
-import type { ChimeTone } from '@/lib/notify';
+import type { ChimeTone, ReminderTone } from '@/lib/notify';
 
-const FILES: Record<Exclude<ChimeTone, 'none'>, number> = {
+const FILES: Record<Exclude<ChimeTone | ReminderTone, 'none'>, number> = {
+  classic: require('../../assets/sounds/notify_chime.wav'),
   harp: require('../../assets/sounds/chime_harp.mp3'),
   drop: require('../../assets/sounds/chime_drop.mp3'),
   kalimba: require('../../assets/sounds/chime_kalimba.mp3'),
@@ -11,7 +12,7 @@ const FILES: Record<Exclude<ChimeTone, 'none'>, number> = {
 };
 
 /** Lets the user hear the hour's tone as they pick it. */
-export function playChime(tone: ChimeTone) {
+export function playChime(tone: ChimeTone | ReminderTone) {
   if (tone === 'none') return;
   try {
     const p = createAudioPlayer(FILES[tone]);

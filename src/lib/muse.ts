@@ -2,7 +2,7 @@ import { today } from './dates';
 import { db, kv } from './db';
 import type { Lang, Translations } from './i18n';
 import { InvokeLLM } from './integrations';
-import { MuseKind, MuseQuestion, museBank } from './museBank';
+import { MuseKind, MuseQuestion, museBank, pauseLines } from './museBank';
 import type { HourlyCard } from './phonelock';
 
 const KINDS: MuseKind[] = ['aware', 'alert', 'drive'];
@@ -33,5 +33,5 @@ export const myMuse = async (lang: Lang) => museBank(lang, (await kv.get<{ items
 /** Everything the phone needs to ask the hour's question and run its timer while the app is closed. */
 export async function hourlyCard(t: Translations, lang: Lang, every = 1, tone = 'harp'): Promise<HourlyCard> {
   const goals = await openGoals();
-  return { ...t.muse.card, muse: await myMuse(lang), goal: (goals.find((g) => g.priority === 'high') ?? goals[0])?.title, every, tone };
+  return { ...t.muse.card, muse: await myMuse(lang), goal: (goals.find((g) => g.priority === 'high') ?? goals[0])?.title, every, tone, pause: pauseLines(lang) };
 }

@@ -107,13 +107,13 @@ object Nudges {
   fun post(context: Context, title: String, body: String, url: String?) {
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      manager.createNotificationChannel(Hourly.loudChannel(context, CHANNEL, "Goals and dreams"))
+      manager.createNotificationChannel(Hourly.toneChannel(context, CHANNEL, "Goals and dreams"))
     }
     val open = Intent(Intent.ACTION_VIEW, Uri.parse(url ?: "hayati://roadmap"))
       .setPackage(context.packageName)
       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     val tap = PendingIntent.getActivity(context, BASE + 99, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-    val n = NotificationCompat.Builder(context, CHANNEL)
+    val n = NotificationCompat.Builder(context, Hourly.toneId(context, CHANNEL))
       .setSmallIcon(android.R.drawable.star_on)
       .setContentTitle(title)
       .setContentText(body)

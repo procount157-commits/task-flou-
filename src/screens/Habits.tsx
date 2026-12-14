@@ -9,12 +9,14 @@ import { exportHabit } from '@/lib/gcal';
 import { calcStreak, grantReward, habitScheduled, logDone, pct } from '@/lib/logic';
 import type { Habit } from '@/lib/types';
 import { DragArea, Draggable, DropZone } from '@/ui/drag';
-import { Badge, Btn, Card, Check, Empty, IconBtn, Loading, Progress, Row, Screen, Sheet, Txt } from '@/ui/kit';
+import { Badge, Btn, Card, Check, Chips, Empty, Loading, Progress, Row, Screen, Sheet, Txt } from '@/ui/kit';
+import { HABIT_SHELVES, HabitIdea, ideaName } from '@/lib/habitLibrary';
+import { AddMark, ListGroup, ListRow, MoreBtn } from '@/ui/list';
 import { useCelebrate } from '@/ui/shared';
 
 export default function Habits() {
   const c = useTheme();
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const habits = useEntity('Habit');
   const logs = useEntity('HabitLog');
   const rewards = useEntity('Reward');
@@ -36,15 +38,29 @@ export default function Habits() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [habits.items, logs.items, habits.loading, logs.loading]);
 
-  const templates: Partial<Habit>[] = [
-    { title: `🏃 ${t.habits.tpl.exercise}`, target_days: 30 },
-    { title: `📚 ${t.habits.tpl.reading}`, target_days: 21 },
-    { title: `💧 ${t.habits.tpl.water}`, daily_count: 3 },
-    { title: `🧘 ${t.habits.tpl.meditation}`, time: '06:30' },
-    { title: `✍️ ${t.habits.tpl.journal}`, time: '21:00' },
-    { title: `😴 ${t.habits.tpl.sleep}`, time: '23:00' },
-    { title: `📵 ${t.habits.tpl.noPhone}` },
-  ];
+  const [shelf, setShelf] = useState(HABIT_SHELVES[0].key);
+  const shown = HABIT_SHELVES.find((x) => x.key === shelf) ?? HABIT_SHELVES[0];
+  const have = new Set(habits.items.map((h) => h.title));
+  const describe = (x: HabitIdea) =>
+    [
+      x.minutes ? t.habits.min.replace('{n}', String(x.minutes)) : null,
+      x.daily_count && x.daily_count > 1 ? t.habits.times.replace('{n}', String(x.daily_count)) : t.habits.everyDay,
+      x.time ? t.habits.at.replace('{t}', x.time) : null,
+      x.target_days ? t.habits.challenge.replace('{n}', String(x.target_days)) : null,
+    ].filter(Boolean).join(' · ');
+  const adopt = (x: HabitIdea) => {
+    const title = `${x.emoji} ${ideaName(x, lang)}`;
+    if (have.has(title)) return;
+    habits.create({
+      title, frequency: 'daily', repeat_days: [], daily_count: x.daily_count ?? 1, start_date: day, is_active: true, streak: 0, order: habits.items.length,
+      color: x.color, time: x.time, minutes: x.minutes, target_days: x.target_days,
+    });
+  };
+  const openShelf = (key: string) => {
+    setShelf(key);
+    setShowTemplates(true);
+  };
+  const [menu, setMenu] = useState<Habit | null>(null);
 
   const tap = async (h: Habit) => {
     const need = h.daily_count || 1;
@@ -81,8 +97,13 @@ export default function Habits() {
       <Screen>
         <Row>
           <Btn title={`+ ${t.habits.add}`} onPress={() => setForm({})} style={{ flex: 1 }} />
-          <Btn kind="ghost" title={`📋 ${t.habits.templates}`} onPress={() => setShowTemplates(true)} style={{ flex: 1 }} />
+          <Btn kind="ghost" title={t.habits.templates} onPress={() => openShelf(shelf)} style={{ flex: 1 }} />
         </Row>
+        {ordered.length < 4 ? (
+          <ListGroup>
+            <ListRow title={t.habits.miniTitle} sub={t.habits.miniSub} icon="flash" color="#f59f00" onPress={() => openShelf('mini')} />
+          </ListGroup>
+        ) : null}
         {habits.loading ? <Loading /> : !ordered.length ? <Empty icon="🔥" text={t.habits.empty} /> : ordered.map((h) => {
           const scheduled = habitScheduled(h, day);
           const need = h.daily_count || 1;
@@ -96,15 +117,17 @@ export default function Habits() {
                 <Card style={{ borderStartWidth: 4, borderStartColor: h.color ?? c.primary }}>
                   <Row>
                     <Check round on={done} disabled={!scheduled} onPress={() => tap(h)} />
-                    <View style={{ flex: 1 }}>
-                      <Txt style={{ fontWeight: '600' }}>{h.title}</Txt>
+                    <View style={{ flex: 1, gap: 4 }}>
+                      <Txt style={{ fontWeight: '600', fontSize: 15.5 }}>{h.title}</Txt>
                       <Row wrap gap={4}>
                         <Badge text={`🔥 ${streak} ${t.habits.streak}`} />
                         {need > 1 ? <Badge text={`${log?.count ?? 0}/${need}`} /> : null}
+                        {h.minutes ? <Badge text={`⏱ ${t.habits.min.replace('{n}', String(h.minutes))}`} /> : null}
                         {h.time ? <Badge text={`⏰ ${h.time}`} /> : null}
                         {h.is_active === false ? <Badge text={t.habits.paused} color={c.muted} /> : !scheduled ? <Badge text={t.habits.notToday} color={c.muted} /> : null}
                       </Row>
                     </View>
+                    <MoreBtn label={t.habits.options} onPress={() => setMenu(h)} />
                   </Row>
                   {h.target_days ? (
                     <View style={{ gap: 3 }}>
@@ -125,12 +148,6 @@ export default function Habits() {
                       {reward ? reward.is_claimed ? <Badge text={`✓ ${t.c.claimed}`} color={c.success} /> : <Btn small title={t.c.claim} onPress={() => rewards.update(reward.id, { is_claimed: true, claimed_date: day })} /> : null}
                     </Row>
                   ) : null}
-                  <Row gap={2}>
-                    <Btn small kind="ghost" title={`📅 ${t.habits.exportGcal}`} onPress={() => exportHabit(h, day)} />
-                    <IconBtn icon="📄" label={t.c.copy} onPress={() => clone(h)} />
-                    <IconBtn icon="✏️" label={t.c.edit} onPress={() => setForm(h)} />
-                    <IconBtn icon="🗑" label={t.c.delete} onPress={() => remove(h.id)} />
-                  </Row>
                 </Card>
               </Draggable>
             </DropZone>
@@ -138,15 +155,27 @@ export default function Habits() {
         })}
         <HabitForm visible={!!form} initial={form ?? undefined} onClose={() => setForm(null)} />
         <Sheet visible={showTemplates} onClose={() => setShowTemplates(false)} title={t.habits.templates}>
-          {templates.map((tp) => (
-            <Card key={tp.title} onPress={async () => {
-              await habits.create({ title: tp.title!, frequency: 'daily', repeat_days: [], daily_count: 1, start_date: day, is_active: true, streak: 0, order: habits.items.length, ...tp });
-              setShowTemplates(false);
-            }}>
-              <Txt style={{ fontWeight: '600' }}>{tp.title}</Txt>
-              <Txt v="small">{[t.freq.daily, tp.target_days && `${tp.target_days} ${t.c.days}`, tp.daily_count && `${tp.daily_count}×`, tp.time].filter(Boolean).join(' · ')}</Txt>
-            </Card>
-          ))}
+          <Chips scroll options={HABIT_SHELVES.map((x) => ({ value: x.key, label: lang === 'ar' ? x.ar : x.en }))} value={shelf} onChange={setShelf} />
+          <Txt v="muted" style={{ lineHeight: 20 }}>{lang === 'ar' ? shown.hintAr : shown.hintEn}</Txt>
+          <ListGroup>
+            {shown.items.map((x) => {
+              const added = have.has(`${x.emoji} ${ideaName(x, lang)}`);
+              return (
+                <ListRow key={x.en} title={ideaName(x, lang)} sub={describe(x)} emoji={x.emoji} color={x.color} onPress={() => adopt(x)}
+                  end={added ? <Txt v="small" color={c.success}>✓ {t.habits.added}</Txt> : <AddMark />} />
+              );
+            })}
+          </ListGroup>
+        </Sheet>
+        <Sheet visible={!!menu} onClose={() => setMenu(null)} title={menu?.title}>
+          {menu ? (
+            <ListGroup>
+              <ListRow title={t.c.edit} icon="create-outline" color="#4c6ef5" onPress={() => { setForm(menu); setMenu(null); }} />
+              <ListRow title={t.habits.exportGcal} icon="calendar-outline" color="#12b886" onPress={() => { exportHabit(menu, day); setMenu(null); }} />
+              <ListRow title={t.c.copy} icon="copy-outline" color="#7950f2" onPress={() => { clone(menu); setMenu(null); }} />
+              <ListRow title={t.c.delete} icon="trash-outline" danger end={null} onPress={() => { remove(menu.id); setMenu(null); }} />
+            </ListGroup>
+          ) : null}
         </Sheet>
       </Screen>
     </DragArea>
