@@ -63,7 +63,29 @@ export async function flushWrites() {
 }
 AppState.addEventListener('change', (st) => st !== 'active' && flushWrites());
 
-function commit(name: EntityName, next: any[]) {
+// The cloud sync listens here: every local change reports the records it added or changed and the ids it
+// dropped. Changes that came from the cloud are applied quietly so they are not sent straight back.
+type ChangeHook = (name: EntityName, upserts: any[], removedIds: string[]) => void;
+let changeHook: ChangeHook | null = null;
+export const onLocalChange = (h: ChangeHook | null) => {
+  changeHook = h;
+};
+
+export const ENTITY_NAMES: EntityName[] = [
+  'ActivityLog', 'UserProfile', 'Goal', 'DailyTask', 'Habit', 'HabitLog', 'JournalEntry', 'PomodoroSession', 'FinanceGoal',
+  'Transaction', 'Salary', 'LearningItem', 'LearningField', 'LearningTask', 'ContentItem', 'BrainstormIdea', 'KolbSession',
+  'GiftSuggestion', 'Client', 'MotivationSettings', 'Reward', 'GoalInterview', 'GoalProfile', 'GoalPlanVersion', 'GoalActivity',
+];
+
+function commit(name: EntityName, next: any[], quiet = false) {
+  const prev = cache[name] ?? EMPTY;
+  if (!quiet && changeHook) {
+    const before = new Map(prev.map((r) => [r.id, r]));
+    const ids = new Set(next.map((r) => r.id));
+    const upserts = next.filter((r) => before.get(r.id) !== r);
+    const removed = prev.filter((r) => !ids.has(r.id)).map((r) => r.id);
+    if (upserts.length || removed.length) changeHook(name, upserts, removed);
+  }
   cache[name] = next;
   emit(name);
   dirty.add(name);
@@ -77,6 +99,35 @@ export const peek = <K extends EntityName>(name: K): EntityMap[K][] => (cache[na
 
 // Reads every store in the background so the first visit to a screen finds its data already in memory.
 export const preload = (names: EntityName[]) => Promise.all(names.map(ensure));
+
+/** Every record of every store, loaded: what the first sync compares with the cloud. */
+export async function allLocal(): Promise<Partial<Record<EntityName, any[]>>> {
+  await preload(ENTITY_NAMES);
+  return { ...cache };
+}
+
+/** Records from another phone: newer copies replace older ones, deletions drop them. Nothing is sent back. */
+export async function applyRemote(name: EntityName, upserts: any[], removed: { id: string; at: string }[]) {
+  await ensure(name);
+  const rows = new Map(cache[name]!.map((r) => [r.id, r]));
+  let changed = false;
+  for (const u of upserts) {
+    const cur = rows.get(u.id);
+    if (!cur || String(u.updated_date ?? '') > String(cur.updated_date ?? '')) {
+      rows.set(u.id, u);
+      changed = true;
+    }
+  }
+  for (const d of removed) {
+    const cur = rows.get(d.id);
+    // a deletion loses only to an edit made after it
+    if (cur && String(cur.updated_date ?? '') <= d.at) {
+      rows.delete(d.id);
+      changed = true;
+    }
+  }
+  if (changed) commit(name, [...rows.values()], true);
+}
 
 export const db = {
   async list<K extends EntityName>(name: K): Promise<EntityMap[K][]> {
@@ -157,6 +208,21 @@ function kvEnsure(k: string) {
     .then(() => kvListeners[k]?.forEach((l) => l())));
 }
 
+type KvHook = (k: string, value: unknown) => void;
+let kvHook: KvHook | null = null;
+export const onLocalKv = (h: KvHook | null) => {
+  kvHook = h;
+};
+
+/** A setting from another phone, stored without being sent back. */
+export async function applyRemoteKv(k: string, value: unknown) {
+  await kvEnsure(k);
+  if (JSON.stringify(kvCache[k]) === JSON.stringify(value)) return;
+  kvCache[k] = value;
+  kvListeners[k]?.forEach((l) => l());
+  await AsyncStorage.setItem(`kv:${k}`, JSON.stringify(value));
+}
+
 export const kv = {
   async get<T>(k: string, fallback: T): Promise<T> {
     await kvEnsure(k);
@@ -166,6 +232,7 @@ export const kv = {
     await kvEnsure(k);
     kvCache[k] = value;
     kvListeners[k]?.forEach((l) => l());
+    kvHook?.(k, value);
     await AsyncStorage.setItem(`kv:${k}`, JSON.stringify(value));
   },
 };

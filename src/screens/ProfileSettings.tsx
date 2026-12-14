@@ -4,6 +4,7 @@ import { useAuth, useProfile } from '@/ctx/Auth';
 import { useLang, useTheme } from '@/ctx/Lang';
 import { isDate, isTime } from '@/lib/dates';
 import { db, useKV } from '@/lib/db';
+import { signOutGoogle, useCloud } from '@/lib/cloud';
 import { CalInfo, listWritableCalendars, syncAllTasks } from '@/lib/devicecal';
 import { NUDGE_DEFAULTS, NudgeSettings, refreshNudges } from '@/lib/nudges';
 import { speakNative } from '@/lib/phonelock';
@@ -18,7 +19,8 @@ import { DaysPicker } from '@/ui/shared';
 export default function ProfileSettings() {
   const c = useTheme();
   const { t, lang } = useLang();
-  const { user } = useAuth();
+  const { user, loginGoogle } = useAuth();
+  const cloud = useCloud();
   const { profile, updateProfile } = useProfile();
   const [tone, setTone] = useState<ReminderTone>('classic');
   useEffect(() => {
@@ -186,6 +188,16 @@ export default function ProfileSettings() {
           })} />
           <Btn title={t.c.save} onPress={async () => { await setTelegram(tg); notice(t.settings.saved); }} />
           <Btn kind="ghost" title={t.tg.test} onPress={() => tgRun(async () => { await setTelegram(tg); await sendTelegram(t.tg.hello, tg); notice(t.tg.sent); })} />
+        </Card>
+      </Section>
+
+      <Section title={t.cloud.title}>
+        <Card>
+          <Txt>{cloud.user ? `${t.cloud.linked} ${cloud.user.email}` : t.cloud.off}</Txt>
+          {cloud.user ? <Txt v="muted">{t.cloud[cloud.status]}{cloud.last ? ` · ${new Date(cloud.last).toLocaleTimeString()}` : ''}</Txt> : <Txt v="muted">{t.cloud.hint}</Txt>}
+          {cloud.user
+            ? <Btn kind="ghost" title={t.cloud.unlink} onPress={() => signOutGoogle()} />
+            : <Btn title={t.cloud.link} onPress={async () => { try { if (await loginGoogle()) notice(t.cloud.done); } catch { notice(t.cloud.failed); } }} />}
         </Card>
       </Section>
 

@@ -2,6 +2,7 @@ import * as Linking from 'expo-linking';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { db, kv, setCurrentUser } from '@/lib/db';
+import { initCloud, signInWithGoogle, signOutGoogle } from '@/lib/cloud';
 import { today } from '@/lib/dates';
 import type { UserProfile } from '@/lib/types';
 
@@ -19,6 +20,8 @@ type AuthCtx = {
   // one-tap start: a local account with no name or email to type
   start: () => Promise<void>;
   logout: () => Promise<void>;
+  // signs in with Google and links this phone to the account's cloud copy; false when cancelled
+  loginGoogle: () => Promise<boolean>;
 };
 const Ctx = createContext<AuthCtx>(null as any);
 export const useAuth = () => useContext(Ctx);
@@ -39,6 +42,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [pendingInvite, setInvite] = useState<Invite | null>(null);
 
   useEffect(() => {
+    initCloud();
     kv.get<User | null>('user', null)
       .then((u) => {
         if (u) setCurrentUser(u.id);
@@ -83,15 +87,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(u);
   }, [pendingInvite]);
 
+  const loginGoogle = useCallback(async () => {
+    const g = await signInWithGoogle();
+    if (!g) return false;
+    const prev = await kv.get<User | null>('user', null);
+    const u: User = { id: g.uid, name: prev?.name || g.name, email: g.email, role: prev?.role ?? (pendingInvite ? 'user' : 'admin'), invited_by: prev?.invited_by ?? (pendingInvite?.by || undefined) };
+    setCurrentUser(u.id);
+    await kv.set('user', u);
+    setUser(u);
+    return true;
+  }, [pendingInvite]);
+
   const logout = useCallback(async () => {
+    await signOutGoogle().catch(() => {});
     await kv.set('user', null);
     setUser(null);
     setShowLogin(false);
   }, []);
 
   const value = useMemo(
-    () => ({ user, isLoadingAuth, authError, showLogin, pendingInvite, navigateToLogin: () => setShowLogin(true), login, start, logout }),
-    [user, isLoadingAuth, authError, showLogin, pendingInvite, login, start, logout],
+    () => ({ user, isLoadingAuth, authError, showLogin, pendingInvite, navigateToLogin: () => setShowLogin(true), login, start, logout, loginGoogle }),
+    [user, isLoadingAuth, authError, showLogin, pendingInvite, login, start, logout, loginGoogle],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -57,6 +57,12 @@ const ar = {
     'ابدأ من حيث أنت، استخدم ما لديك، افعل ما تستطيع.', 'كل يوم فرصة جديدة لتكون أفضل من أمس.', 'من جدّ وجد، ومن زرع حصد.',
     'العادات الصغيرة تصنع الفوارق الكبيرة.', 'ركّز على التقدم لا على الكمال.', 'رحلة الألف ميل تبدأ بخطوة.', 'ما لا يُقاس لا يُدار.',
   ],
+  cloud: {
+    google: 'المتابعة بحساب Google', title: 'المزامنة بين الأجهزة', link: 'ربط بحساب Google', unlink: 'فصل الحساب',
+    linked: 'مرتبط بـ', hint: 'سجّل الدخول بنفس حساب Gmail على كل هواتفك، وكل تعديل يظهر في البقية خلال ثوانٍ.',
+    ok: 'متزامن', syncing: 'جارٍ المزامنة…', offline: 'بلا إنترنت — يحفظ هنا ويزامن لاحقاً', off: 'غير مرتبط',
+    failed: 'تعذّر الدخول بحساب Google', done: 'تم الربط — بياناتك تتزامن الآن', or: 'أو ابدأ بدون حساب',
+  },
   auth: {
     loginTitle: 'تسجيل الدخول', loginHint: 'الحساب محفوظ على هذا الجهاز فقط — لا خادم خارجي.', login: 'دخول', invitedBy: 'تمت دعوتك من',
     roleAdmin: 'مالك', roleUser: 'مستخدم مدعو', error: 'أدخل الاسم وبريداً إلكترونياً صحيحاً',
@@ -472,6 +478,12 @@ const en: Translations = {
     'Start where you are, use what you have, do what you can.', 'Every day is a new chance to beat yesterday.', 'Those who work hard, find.',
     'Small habits make big differences.', 'Focus on progress, not perfection.', 'A journey of a thousand miles begins with a single step.', 'What is not measured is not managed.',
   ],
+  cloud: {
+    google: 'Continue with Google', title: 'Sync across devices', link: 'Link Google account', unlink: 'Unlink account',
+    linked: 'Linked to', hint: 'Sign in with the same Gmail on every phone and each change shows up on the others within seconds.',
+    ok: 'In sync', syncing: 'Syncing…', offline: 'Offline — saved here, will sync later', off: 'Not linked',
+    failed: "Couldn't sign in with Google", done: 'Linked — your data is syncing now', or: 'or start without an account',
+  },
   auth: {
     loginTitle: 'Sign in', loginHint: 'Your account lives on this device only — no external server.', login: 'Sign in', invitedBy: 'You were invited by',
     roleAdmin: 'Owner', roleUser: 'Invited user', error: 'Enter a name and a valid email',

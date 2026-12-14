@@ -98,7 +98,8 @@
           ]
         }
       ],
-      "./plugins/with-alarm-over-lockscreen"
+      "./plugins/with-alarm-over-lockscreen",
+      "@react-native-google-signin/google-signin"
     ],
     "experiments": {
       "typedRoutes": false,

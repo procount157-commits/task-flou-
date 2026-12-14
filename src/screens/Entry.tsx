@@ -7,7 +7,7 @@ import { useAuth, useProfile } from '@/ctx/Auth';
 import { useLang, useTheme } from '@/ctx/Lang';
 import { APK_URL } from '@/lib/config';
 import { isDate, isTime, today } from '@/lib/dates';
-import { Btn, Card, Chips, Input, Progress, Row, Sheet, Txt } from '@/ui/kit';
+import { Btn, Card, Chips, Input, Progress, Row, Sheet, Txt, notice } from '@/ui/kit';
 import { DateField, TimeField } from '@/ui/pickers';
 import { DaysPicker } from '@/ui/shared';
 
@@ -30,13 +30,20 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 export function Landing() {
   const { t } = useLang();
-  const { start } = useAuth();
+  const { start, loginGoogle } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const google = async () => {
+    setBusy(true);
+    try { await loginGoogle(); } catch { notice(t.cloud.failed); } finally { setBusy(false); }
+  };
   return (
     <Shell>
       <Txt v="h" style={{ fontSize: 28, marginTop: 20 }}>{t.landing.headline}</Txt>
       <Txt v="muted">{t.landing.sub}</Txt>
       <Card>{t.landing.features.map((f) => <Txt key={f}>{f}</Txt>)}</Card>
-      <Btn title={t.landing.cta} onPress={start} />
+      <Btn title={t.cloud.google} loading={busy} onPress={google} />
+      <Txt v="muted" center>{t.cloud.hint}</Txt>
+      <Btn kind="ghost" title={t.cloud.or} onPress={start} />
       {Platform.OS === 'web' ? <Btn kind="ghost" title={t.landing.apk} onPress={() => Linking.openURL(APK_URL)} /> : null}
     </Shell>
   );
