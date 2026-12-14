@@ -361,6 +361,11 @@ const ar = {
     kolb: ['نعم', 'لا', 'إلى حد ما', 'لا أعرف بعد', 'قلق', 'ثقة', 'ضيق الوقت', 'قلة التحضير'],
     suggestAI: '✨ اقترح لي مهام', suggested: 'اقتراحات', addAll: '➕ أضف الكل', autoSplit: '✂️ قسّم كل مهمة جديدة إلى مهام فرعية تلقائياً',
   },
+  views: {
+    list: 'قائمة', board: 'لوحة', table: 'جدول', groupBy: 'تجميع حسب:', groups: { section: 'الموعد', priority: 'الأولوية', list: 'القائمة' }, collapseAll: 'طيّ الكل', expandAll: 'فتح الكل',
+    cols: { title: 'المهمة', date: 'التاريخ', time: 'الوقت', priority: 'الأولوية', list: 'القائمة', steps: 'الخطوات' },
+    prio: { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' },
+  },
   tasks: {
     lists: { today: 'اليوم', tomorrow: 'غداً', week: 'الأيام السبعة القادمة', inbox: '📥 الوارد (بدون موعد)', all: 'الكل', done: 'المكتملة' },
     overdue: 'متأخرة', completed: 'مكتملة', quickPh: 'أضف مهمة…', notes: 'ملاحظات', moreOptions: 'الربط وخيارات أخرى',
@@ -783,6 +788,11 @@ const en: Translations = {
     content: ['Quick tip', 'Success story', 'Simple explainer', 'Question for followers', 'Behind the scenes'],
     kolb: ['Yes', 'No', 'Somewhat', 'Not sure yet', 'Anxiety', 'Confidence', 'Lack of time', 'Poor preparation'],
     suggestAI: '✨ Suggest tasks for me', suggested: 'Suggestions', addAll: '➕ Add all', autoSplit: '✂️ Split every new task into subtasks automatically',
+  },
+  views: {
+    list: 'List', board: 'Board', table: 'Table', groupBy: 'Group by:', groups: { section: 'When', priority: 'Priority', list: 'List' }, collapseAll: 'Collapse all', expandAll: 'Expand all',
+    cols: { title: 'Task', date: 'Date', time: 'Time', priority: 'Priority', list: 'List', steps: 'Steps' },
+    prio: { high: 'High', medium: 'Medium', low: 'Low' },
   },
   tasks: {
     lists: { today: 'Today', tomorrow: 'Tomorrow', week: 'Next 7 days', inbox: '📥 Inbox (no date)', all: 'All', done: 'Completed' },

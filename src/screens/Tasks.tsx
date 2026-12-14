@@ -2,11 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { isOverdue } from '@/core/task';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, SectionList, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, SectionList, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddTask } from './AddTask';
 import { SubRow, TaskDetail, useTaskActions } from './taskparts';
+import { BoardView, GroupBy, GroupSwitch, TableView, ViewKind, ViewSwitch, regroup } from './taskviews';
 import { PostponeSheet, SwipeTask } from './taskswipe';
 import { PALETTE, useLang, useTheme } from '@/ctx/Lang';
 import { addDays, fmtDate, isDate, today } from '@/lib/dates';
@@ -32,6 +33,7 @@ const SMART = [
 ] as const;
 type SmartKey = (typeof SMART)[number]['key'];
 const NO_LISTS: TaskList[] = [];
+const NO_KEYS: string[] = [];
 
 export default function Tasks() {
   const c = useTheme();
@@ -51,6 +53,14 @@ export default function Tasks() {
   const focusToday = useMemo(() => focusLogs.filter((x) => x.date === today()).reduce((n, x) => n + (x.focus_minutes ?? 0) * Math.max(1, x.sessions_completed ?? 1), 0), [focusLogs]);
   const [points] = useKV('points', 0);
   const [lists, setLists] = useKV<TaskList[]>('lists', NO_LISTS);
+  const [view, setView] = useKV<ViewKind>('tasks:view', 'list');
+  const [groupBy, setGroupBy] = useKV<GroupBy>('tasks:group', 'section');
+  // Notion-style toggles: a section key in this list is folded shut, and stays so across visits and phones
+  const [collapsed, setCollapsed] = useKV<string[]>('tasks:collapsed', NO_KEYS);
+  const fold = useCallback((k: string) => setCollapsed(collapsed.includes(k) ? collapsed.filter((x) => x !== k) : [...collapsed, k]), [collapsed, setCollapsed]);
+  // on a wide web window the lists stay open beside the tasks, the way Notion keeps its sidebar
+  const { width } = useWindowDimensions();
+  const wide = Platform.OS === 'web' && width >= 900;
   const { toggle, postpone, completeMany, removeMany } = useTaskActions();
   // long-press starts selecting; the bar on top then acts on every selected task
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -130,6 +140,8 @@ export default function Tasks() {
     return m;
   }, [top, lists, day]);
 
+  const grouped = useMemo(() => regroup(sections, groupBy, lists, t), [sections, groupBy, lists, t]);
+  const shown = useMemo(() => grouped.filter((x) => x.data.length || x.key === 'done').map((x) => ({ ...x, total: x.data.length, data: collapsed.includes(x.key) ? [] : x.data })), [sections, collapsed]);
   const openCount = sections.filter((s) => s.key !== 'done' && s.key !== 'alldone').reduce((n, s) => n + s.data.length, 0);
   const highPending = top.some((x) => x.priority === 'high' && !x.completed && isDate(x.date) && x.date <= day);
   const tier = tierOf(points);
@@ -198,11 +210,36 @@ export default function Tasks() {
     </Pressable>
   );
 
+  const drawer = (
+    <ScrollView contentContainerStyle={{ padding: 8, gap: 2 }}>
+      <Txt v="small" style={{ paddingHorizontal: 16, paddingVertical: 6 }}>{t.tasks.smart}</Txt>
+      {SMART.map((s) => item(s.key, s.icon, t.tasks.lists[s.key], c.primary))}
+      <Txt v="small" style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 }}>{t.tasks.myLists}</Txt>
+      {lists.map((l) => item(`list:${l.id}`, 'list', l.name, l.color, () => deleteList(l)))}
+      {newList === null ? (
+        <Pressable onPress={() => setNewList('')} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16 }}>
+          <Ionicons name="add" size={20} color={c.primary} />
+          <Txt color={c.primary}>{t.tasks.newList}</Txt>
+        </Pressable>
+      ) : (
+        <View style={{ padding: 10, gap: 8 }}>
+          <Input placeholder={t.tasks.listName} value={newList} onChangeText={setNewList} suggestions={t.tasks.listSug.filter((x) => !lists.some((l) => l.name === x))} onSubmitEditing={createList} />
+          <Row>
+            <Btn small kind="ghost" title={t.c.cancel} onPress={() => setNewList(null)} style={{ flex: 1 }} />
+            <Btn small title={t.c.add} disabled={!newList.trim()} onPress={createList} style={{ flex: 1 }} />
+          </Row>
+        </View>
+      )}
+    </ScrollView>
+  );
+
   return (
+    <View style={{ flex: 1, flexDirection: 'row', direction: dir, backgroundColor: c.bg }}>
+    {wide ? <View style={{ width: 260, backgroundColor: c.card, borderEndWidth: 0.5, borderColor: c.border, paddingTop: insets.top + 10 }}>{drawer}</View> : null}
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ backgroundColor: c.bg, paddingTop: insets.top }}>
         <View style={{ direction: dir, flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16, height: 46 }}>
-          <Pressable onPress={() => setPanel(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t.tasks.smart}><Ionicons name="list" size={24} color={c.primary} /></Pressable>
+          {!wide ? <Pressable onPress={() => setPanel(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t.tasks.smart}><Ionicons name="list" size={24} color={c.primary} /></Pressable> : null}
           <View style={{ flex: 1 }} />
           <Txt v="small">{tier.icon} {points}</Txt>
           <Pressable onPress={() => router.push('/search')} hitSlop={8} accessibilityRole="button" accessibilityLabel={t.search.title}><Ionicons name="search" size={22} color={c.primary} /></Pressable>
@@ -270,10 +307,19 @@ export default function Tasks() {
         </Pressable>
       ) : null}
 
-      {tasks.loading ? <Loading /> : (
+      {!selecting ? <ViewSwitch value={view} onChange={setView} /> : null}
+      {!selecting ? <GroupSwitch value={groupBy} onChange={setGroupBy} /> : null}
+
+      {tasks.loading ? <Loading /> : view !== 'list' && !grouped.some((x) => x.data.length) ? (
+        <Empty icon="🌤" text={t.tasks.empty} />
+      ) : view === 'board' ? (
+        <BoardView sections={grouped.filter((x) => x.key !== 'done' || x.data.length)} lists={lists} onToggle={toggle} onOpen={open} />
+      ) : view === 'table' ? (
+        <TableView sections={grouped.filter((x) => x.data.length)} lists={lists} subsOf={subsOf} onToggle={toggle} onOpen={open} />
+      ) : (
         <SectionList
           style={{ flex: 1, direction: dir }}
-          sections={sections}
+          sections={shown}
           keyExtractor={(x) => x.id}
           stickySectionHeadersEnabled={false}
           initialNumToRender={14}
@@ -290,18 +336,17 @@ export default function Tasks() {
               </View>
             );
           }}
-          renderSectionHeader={({ section }) =>
-            section.key === 'done' ? (
-              <Pressable onPress={() => setShowDone((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: showDone }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingTop: 16, paddingBottom: 6 }}>
-                <Ionicons name={showDone ? 'chevron-down' : dir === 'rtl' ? 'chevron-back' : 'chevron-forward'} size={14} color={c.muted} />
-                <Txt v="muted">{section.title}</Txt>
+          renderSectionHeader={({ section }) => {
+            const isDone = section.key === 'done';
+            const open = isDone ? showDone : !collapsed.includes(section.key);
+            return (
+              <Pressable onPress={() => (isDone ? setShowDone((v) => !v) : fold(section.key))} accessibilityRole="button" accessibilityState={{ expanded: open }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingTop: 16, paddingBottom: 6 }}>
+                <Ionicons name={open ? 'chevron-down' : dir === 'rtl' ? 'chevron-back' : 'chevron-forward'} size={14} color={section.danger ? c.danger : c.muted} />
+                <Txt v="muted" color={section.danger ? c.danger : c.muted}>{isDone ? section.title : `${section.title} · ${(section as any).total}`}</Txt>
               </Pressable>
-            ) : (
-              <View style={{ paddingHorizontal: 14, paddingTop: 16, paddingBottom: 6 }}>
-                <Txt v="muted" color={section.danger ? c.danger : c.muted}>{section.title} · {section.data.length}</Txt>
-              </View>
-            )
-          }
+            );
+          }}
           ListEmptyComponent={<Empty icon="🌤" text={t.tasks.empty} />}
           ListFooterComponent={<View style={{ height: 90 }}>{!openCount && sections.length ? <Empty icon="🌤" text={t.tasks.empty} /> : null}</View>}
         />
@@ -322,32 +367,14 @@ export default function Tasks() {
       <Modal visible={panel} transparent animationType="fade" onRequestClose={() => setPanel(false)}>
         <View style={{ flex: 1, flexDirection: 'row', direction: dir, backgroundColor: 'rgba(0,0,0,0.4)' }}>
           <View style={{ width: '80%', maxWidth: 340, backgroundColor: c.card, paddingTop: insets.top + 10, paddingBottom: insets.bottom + 10 }}>
-            <ScrollView contentContainerStyle={{ padding: 8, gap: 2 }}>
-              <Txt v="small" style={{ paddingHorizontal: 16, paddingVertical: 6 }}>{t.tasks.smart}</Txt>
-              {SMART.map((s) => item(s.key, s.icon, t.tasks.lists[s.key], c.primary))}
-              <Txt v="small" style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 }}>{t.tasks.myLists}</Txt>
-              {lists.map((l) => item(`list:${l.id}`, 'list', l.name, l.color, () => deleteList(l)))}
-              {newList === null ? (
-                <Pressable onPress={() => setNewList('')} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16 }}>
-                  <Ionicons name="add" size={20} color={c.primary} />
-                  <Txt color={c.primary}>{t.tasks.newList}</Txt>
-                </Pressable>
-              ) : (
-                <View style={{ padding: 10, gap: 8 }}>
-                  <Input placeholder={t.tasks.listName} value={newList} onChangeText={setNewList} suggestions={t.tasks.listSug.filter((x) => !lists.some((l) => l.name === x))} onSubmitEditing={createList} />
-                  <Row>
-                    <Btn small kind="ghost" title={t.c.cancel} onPress={() => setNewList(null)} style={{ flex: 1 }} />
-                    <Btn small title={t.c.add} disabled={!newList.trim()} onPress={createList} style={{ flex: 1 }} />
-                  </Row>
-                </View>
-              )}
-            </ScrollView>
+            {drawer}
           </View>
           <Pressable style={{ flex: 1 }} onPress={() => setPanel(false)} accessibilityLabel={t.c.close} />
         </View>
       </Modal>
 
       <TaskDetail taskId={openId} onClose={() => setOpenId(null)} />
+    </View>
     </View>
   );
 }

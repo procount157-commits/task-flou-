@@ -24,7 +24,7 @@ export const WEB_CLIENT_ID = '88482627261-f6vsg2k7d8lfbliisngq8pt9dlnos4en.apps.
 
 // settings that belong to the person, not to one phone
 const SHARED_KV = ['navbar', 'navbar:v', 'points', 'muse:mine', 'lists', 'checkin', 'autosplit', 'alarms', 'lock:schedules',
-  'pomodoro:settings', 'plan', 'invites', 'coach:messages', 'checkin:speak', 'notify:tone', 'review:last', 'ai'];
+  'pomodoro:settings', 'plan', 'invites', 'coach:messages', 'checkin:speak', 'notify:tone', 'review:last', 'ai', 'tasks:view', 'tasks:collapsed', 'tasks:group'];
 
 const app = initializeApp(CONFIG);
 const auth: FA.Auth = Platform.OS === 'web'
