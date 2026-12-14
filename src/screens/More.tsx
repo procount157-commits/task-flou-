@@ -29,6 +29,8 @@ export default function More() {
 
   const groups: { title: string; items: Item[] }[] = [
     { title: m.plan, items: [
+      { label: t.pages.title, path: '/pages', icon: 'document-text', sub: t.pages.sub },
+      { label: t.db.title, path: '/database', icon: 'server', sub: t.db.sub },
       { label: t.plan.title, path: '/plan', icon: 'sparkles', sub: m.planSub },
       { label: t.day.title, path: '/day', icon: 'time' },
       { label: t.nav.goals, path: '/roadmap', icon: 'trophy' },

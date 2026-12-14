@@ -175,6 +175,16 @@ export interface HabitLog extends Base {
   note?: string;
 }
 
+// A free-form Notion-like page made of blocks; pages nest through parent_id.
+export interface Page extends Base {
+  title: string;
+  icon?: string;
+  parent_id?: string;
+  blocks: import('../core/blocks').Block[];
+  order?: number;
+  favorite?: boolean;
+}
+
 export interface JournalEntry extends Base {
   date: string;
   mood?: Mood;
@@ -399,5 +409,6 @@ export interface EntityMap {
   GoalProfile: GoalProfile;
   GoalPlanVersion: GoalPlanVersion;
   GoalActivity: GoalActivity;
+  Page: Page;
 }
 export type EntityName = keyof EntityMap;

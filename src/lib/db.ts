@@ -74,7 +74,7 @@ export const onLocalChange = (h: ChangeHook | null) => {
 export const ENTITY_NAMES: EntityName[] = [
   'ActivityLog', 'UserProfile', 'Goal', 'DailyTask', 'Habit', 'HabitLog', 'JournalEntry', 'PomodoroSession', 'FinanceGoal',
   'Transaction', 'Salary', 'LearningItem', 'LearningField', 'LearningTask', 'ContentItem', 'BrainstormIdea', 'KolbSession',
-  'GiftSuggestion', 'Client', 'MotivationSettings', 'Reward', 'GoalInterview', 'GoalProfile', 'GoalPlanVersion', 'GoalActivity',
+  'GiftSuggestion', 'Client', 'MotivationSettings', 'Reward', 'GoalInterview', 'GoalProfile', 'GoalPlanVersion', 'GoalActivity', 'Page',
 ];
 
 function commit(name: EntityName, next: any[], quiet = false) {

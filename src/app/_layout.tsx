@@ -66,7 +66,7 @@ const TABS: { name: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { name: 'pomodoro', icon: 'timer-outline' },
   { name: 'more', icon: 'apps-outline' },
 ];
-const HIDDEN = ['phone', 'search', 'goal', 'roadmap', 'review', 'day', 'navbar', 'plan', 'interview', 'dashboard', 'today', 'matrix', 'habits', 'alarm', 'lock', 'check', 'journal', 'progress', 'analytics', 'motivation', 'brainstorm', 'kolb', 'finance', 'invite', 'pricing', 'content', 'learning', 'goals/[level]', 'profile-settings', 'join', 'explore'];
+const HIDDEN = ['phone', 'search', 'goal', 'roadmap', 'review', 'day', 'navbar', 'plan', 'interview', 'dashboard', 'today', 'matrix', 'habits', 'alarm', 'lock', 'check', 'journal', 'progress', 'analytics', 'motivation', 'brainstorm', 'kolb', 'finance', 'invite', 'pricing', 'content', 'learning', 'goals/[level]', 'profile-settings', 'join', 'explore', 'pages', 'database'];
 
 function AppTabs() {
   const c = useTheme();
@@ -80,7 +80,7 @@ function AppTabs() {
     index: t.nav.tasks, calendar: t.nav.calendar, 'ai-coach': t.nav.aiCoach, pomodoro: t.nav.focus, habits: t.nav.habits, more: t.nav.more,
     phone: t.phone.title, search: t.search.title, goal: t.nav.goals, roadmap: t.roadmap.title, review: t.review.title, day: t.day.title, navbar: t.navbar.title, plan: t.plan.title, interview: t.plan.interview, dashboard: t.nav.dashboard, matrix: t.tasks.matrix, checkin: t.checkin.tab, alarm: t.alarm.title, lock: t.lock.title, check: t.diag.title, journal: t.nav.journal, progress: t.nav.progress,
     analytics: t.nav.analytics, motivation: t.nav.motivation, brainstorm: t.nav.brainstorm, kolb: t.nav.kolb, finance: t.nav.finance, invite: t.nav.invite,
-    pricing: t.nav.pricing, content: t.nav.content, learning: t.nav.learning, 'goals/[level]': t.nav.goals, 'profile-settings': t.nav.settings,
+    pricing: t.nav.pricing, content: t.nav.content, learning: t.nav.learning, 'goals/[level]': t.nav.goals, 'profile-settings': t.nav.settings, pages: t.pages.title, database: t.db.title,
   };
   const back = () => (
     <Pressable onPress={() => (router.canGoBack() ? router.back() : router.navigate('/more'))} hitSlop={10} accessibilityRole="button" accessibilityLabel={t.c.back} style={{ paddingHorizontal: 16 }}>

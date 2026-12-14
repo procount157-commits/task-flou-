@@ -12,7 +12,7 @@ export type IconName = keyof typeof Ionicons.glyphMap;
 
 // each glyph keeps one colour wherever it shows, so a place is known by its colour too
 const HUE: Record<string, string> = {
-  sparkles: '#5e5ce6', time: '#ff9f0a', trophy: '#ffcc00', flame: '#ff9f0a', grid: '#30d158', clipboard: '#64d2ff',
+  sparkles: '#5e5ce6', 'document-text': '#8e8e93', server: '#ff9f0a', time: '#ff9f0a', trophy: '#ffcc00', flame: '#ff9f0a', grid: '#30d158', clipboard: '#64d2ff',
   home: '#0a84ff', search: '#8e8e93', alarm: '#ff375f', 'lock-closed': '#64d2ff', 'phone-portrait': '#8e8e93',
   book: '#bf5af2', 'stats-chart': '#0a84ff', 'trending-up': '#30d158', sync: '#5e5ce6', bulb: '#ffcc00', school: '#ff9f0a',
   wallet: '#30d158', albums: '#ff375f', mail: '#0a84ff', settings: '#8e8e93', options: '#8e8e93', pulse: '#ff453a',

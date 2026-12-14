@@ -361,6 +361,21 @@ const ar = {
     kolb: ['نعم', 'لا', 'إلى حد ما', 'لا أعرف بعد', 'قلق', 'ثقة', 'ضيق الوقت', 'قلة التحضير'],
     suggestAI: '✨ اقترح لي مهام', suggested: 'اقتراحات', addAll: '➕ أضف الكل', autoSplit: '✂️ قسّم كل مهمة جديدة إلى مهام فرعية تلقائياً',
   },
+  pages: {
+    title: 'الصفحات', sub: 'ملاحظات ومشاريع بأسلوب نوشن', newPage: 'صفحة جديدة', untitled: 'بدون عنوان', addSub: 'صفحة فرعية',
+    empty: 'لا صفحات بعد — أنشئ أول صفحة', placeholder: 'اكتب، أو اضغط «/» للأوامر', titlePh: 'بدون عنوان', subpages: 'الصفحات الفرعية',
+    toggleEmpty: 'قائمة فارغة — اكتب بداخلها', addBlock: 'إضافة بلوك', blockMenu: 'خيارات البلوك', turnInto: 'تحويل إلى', up: 'لأعلى', down: 'لأسفل',
+    del: 'حذف البلوك', delPage: 'حذف الصفحة', delPageQ: 'حذف هذه الصفحة وصفحاتها الفرعية؟', start: 'ابدأ بقالب',
+    ai: '✨ نظّمها بالذكاء', aiBusy: 'يرتّب الصفحة…', aiUndo: 'تراجع عن الترتيب', aiFail: 'تعذّر الترتيب:',
+    types: { text: 'نص', h1: 'عنوان كبير', h2: 'عنوان متوسط', h3: 'عنوان صغير', bullet: 'قائمة نقطية', number: 'قائمة مرقّمة', todo: 'مهمة (مربع اختيار)', toggle: 'قائمة قابلة للطي', quote: 'اقتباس', callout: 'تنبيه بارز', divider: 'فاصل' },
+    templates: { blank: 'صفحة فارغة', project: 'مشروع', journal: 'يومية', dump: 'تفريغ ذهني', meeting: 'اجتماع' },
+  },
+  db: {
+    title: 'قاعدة البيانات', sub: 'كل شيء في جداول مثل نوشن', search: 'بحث في الجدول…', rows: 'صف', newRow: 'جديد',
+    tabs: { tasks: 'المهام', goals: 'الأهداف والمشاريع', habits: 'العادات', journal: 'اليوميات', pages: 'الصفحات' },
+    cols: { title: 'العنوان', status: 'الحالة', level: 'المدى', progress: 'التقدم', due: 'الاستحقاق', date: 'التاريخ', time: 'الوقت', priority: 'الأولوية', list: 'القائمة', streak: 'السلسلة', frequency: 'التكرار', active: 'فعّالة', mood: 'المزاج', energy: 'الطاقة', words: 'كلمات', parent: 'داخل', updated: 'آخر تعديل', blocks: 'بلوكات', done: 'منجزة' },
+    yes: 'نعم', no: 'لا', daily: 'يومي', weekly: 'أيام محددة',
+  },
   views: {
     list: 'قائمة', board: 'لوحة', table: 'جدول', groupBy: 'تجميع حسب:', groups: { section: 'الموعد', priority: 'الأولوية', list: 'القائمة' }, collapseAll: 'طيّ الكل', expandAll: 'فتح الكل',
     cols: { title: 'المهمة', date: 'التاريخ', time: 'الوقت', priority: 'الأولوية', list: 'القائمة', steps: 'الخطوات' },
@@ -788,6 +803,21 @@ const en: Translations = {
     content: ['Quick tip', 'Success story', 'Simple explainer', 'Question for followers', 'Behind the scenes'],
     kolb: ['Yes', 'No', 'Somewhat', 'Not sure yet', 'Anxiety', 'Confidence', 'Lack of time', 'Poor preparation'],
     suggestAI: '✨ Suggest tasks for me', suggested: 'Suggestions', addAll: '➕ Add all', autoSplit: '✂️ Split every new task into subtasks automatically',
+  },
+  pages: {
+    title: 'Pages', sub: 'Notion-style notes and projects', newPage: 'New page', untitled: 'Untitled', addSub: 'Sub-page',
+    empty: 'No pages yet — create the first one', placeholder: "Type, or press '/' for commands", titlePh: 'Untitled', subpages: 'Sub-pages',
+    toggleEmpty: 'Empty toggle — type inside', addBlock: 'Add a block', blockMenu: 'Block options', turnInto: 'Turn into', up: 'Move up', down: 'Move down',
+    del: 'Delete block', delPage: 'Delete page', delPageQ: 'Delete this page and its sub-pages?', start: 'Start from a template',
+    ai: '✨ Organise with AI', aiBusy: 'Organising…', aiUndo: 'Undo organising', aiFail: 'Could not organise:',
+    types: { text: 'Text', h1: 'Heading 1', h2: 'Heading 2', h3: 'Heading 3', bullet: 'Bulleted list', number: 'Numbered list', todo: 'To-do', toggle: 'Toggle list', quote: 'Quote', callout: 'Callout', divider: 'Divider' },
+    templates: { blank: 'Blank page', project: 'Project', journal: 'Journal', dump: 'Brain dump', meeting: 'Meeting' },
+  },
+  db: {
+    title: 'Database', sub: 'Everything in Notion-like tables', search: 'Search the table…', rows: 'rows', newRow: 'New',
+    tabs: { tasks: 'Tasks', goals: 'Goals & projects', habits: 'Habits', journal: 'Journal', pages: 'Pages' },
+    cols: { title: 'Title', status: 'Status', level: 'Horizon', progress: 'Progress', due: 'Due', date: 'Date', time: 'Time', priority: 'Priority', list: 'List', streak: 'Streak', frequency: 'Repeat', active: 'Active', mood: 'Mood', energy: 'Energy', words: 'Words', parent: 'Inside', updated: 'Edited', blocks: 'Blocks', done: 'Done' },
+    yes: 'Yes', no: 'No', daily: 'Daily', weekly: 'Set days',
   },
   views: {
     list: 'List', board: 'Board', table: 'Table', groupBy: 'Group by:', groups: { section: 'When', priority: 'Priority', list: 'List' }, collapseAll: 'Collapse all', expandAll: 'Expand all',
