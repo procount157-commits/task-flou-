@@ -14,7 +14,7 @@ export type TaskSection = { key: string; title: string; danger?: boolean; data: 
 const PRIO_COLOR: Record<string, string> = { high: '#ff3b30', medium: '#ff9500', low: '#8e8e93' };
 
 // The Notion-style switch between the three ways of looking at the same tasks.
-export function ViewSwitch({ value, onChange }: { value: ViewKind; onChange: (v: ViewKind) => void }) {
+export function ViewSwitch({ value, onChange, onAdd }: { value: ViewKind; onChange: (v: ViewKind) => void; onAdd?: () => void }) {
   const c = useTheme();
   const { t, dir } = useLang();
   const items: { k: ViewKind; icon: keyof typeof Ionicons.glyphMap }[] = [
@@ -23,7 +23,7 @@ export function ViewSwitch({ value, onChange }: { value: ViewKind; onChange: (v:
     { k: 'table', icon: 'grid-outline' },
   ];
   return (
-    <View style={{ direction: dir, flexDirection: 'row', gap: 4, paddingHorizontal: 12, paddingBottom: 6 }}>
+    <View style={{ direction: dir, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingBottom: 6 }}>
       {items.map(({ k, icon }) => {
         const on = value === k;
         return (
@@ -34,6 +34,15 @@ export function ViewSwitch({ value, onChange }: { value: ViewKind; onChange: (v:
           </Pressable>
         );
       })}
+      {onAdd ? (
+        <>
+          <View style={{ flex: 1 }} />
+          <Pressable onPress={onAdd} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 6, backgroundColor: c.primary }}>
+            <Ionicons name="add" size={16} color="#fff" />
+            <Text style={{ color: '#fff', fontSize: 13.5, fontWeight: '600' }}>{t.today.addTask}</Text>
+          </Pressable>
+        </>
+      ) : null}
     </View>
   );
 }

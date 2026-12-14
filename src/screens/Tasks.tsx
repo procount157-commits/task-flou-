@@ -9,7 +9,7 @@ import { AddTask } from './AddTask';
 import { SubRow, TaskDetail, useTaskActions } from './taskparts';
 import { BoardView, GroupBy, GroupSwitch, TableView, ViewKind, ViewSwitch, regroup } from './taskviews';
 import { PostponeSheet, SwipeTask } from './taskswipe';
-import { PALETTE, useLang, useTheme } from '@/ctx/Lang';
+import { PALETTE, useDesk, useLang, useTheme } from '@/ctx/Lang';
 import { addDays, fmtDate, isDate, today } from '@/lib/dates';
 import { db, useEntity, useKV } from '@/lib/db';
 import { buildICS, shareFile } from '@/lib/gcal';
@@ -61,6 +61,7 @@ export default function Tasks() {
   // on a wide web window the lists stay open beside the tasks, the way Notion keeps its sidebar
   const { width } = useWindowDimensions();
   const wide = Platform.OS === 'web' && width >= 900;
+  const desk = useDesk();
   const { toggle, postpone, completeMany, removeMany } = useTaskActions();
   // long-press starts selecting; the bar on top then acts on every selected task
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -203,9 +204,9 @@ export default function Tasks() {
 
   const item = (key: string, icon: keyof typeof Ionicons.glyphMap, label: string, color: string, onLong?: () => void) => (
     <Pressable key={key} onPress={() => choose(key)} onLongPress={onLong} accessibilityRole="button" accessibilityState={{ selected: list === key }}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: list === key && !focusDate ? c.soft : 'transparent', borderRadius: 10 }}>
-      <Ionicons name={icon} size={20} color={color} />
-      <Txt style={{ flex: 1 }}>{label}</Txt>
+      style={{ flexDirection: 'row', alignItems: 'center', gap: desk ? 8 : 12, paddingVertical: desk ? 6 : 12, paddingHorizontal: desk ? 10 : 16, backgroundColor: list === key && !focusDate ? c.soft : 'transparent', borderRadius: desk ? 6 : 10 }}>
+      <Ionicons name={icon} size={desk ? 16 : 20} color={color} />
+      <Text style={{ flex: 1, color: c.text, fontSize: desk ? 14 : 15 }}>{label}</Text>
       {counts[key] ? <Txt v="small">{counts[key]}</Txt> : null}
     </Pressable>
   );
@@ -235,7 +236,7 @@ export default function Tasks() {
 
   return (
     <View style={{ flex: 1, flexDirection: 'row', direction: dir, backgroundColor: c.bg }}>
-    {wide ? <View style={{ width: 260, backgroundColor: c.card, borderEndWidth: 0.5, borderColor: c.border, paddingTop: insets.top + 10 }}>{drawer}</View> : null}
+    {wide ? <View style={{ width: desk ? 220 : 260, backgroundColor: desk ? c.bg : c.card, borderEndWidth: desk ? 1 : 0.5, borderColor: c.border, paddingTop: insets.top + 10 }}>{drawer}</View> : null}
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ backgroundColor: c.bg, paddingTop: insets.top }}>
         <View style={{ direction: dir, flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16, height: 46 }}>
@@ -287,7 +288,7 @@ export default function Tasks() {
         </View>
       ) : null}
 
-      {!selecting && list === 'today' ? (
+      {!selecting && list === 'today' && !desk ? (
         <View style={{ marginHorizontal: 16, marginTop: 6, gap: 10 }}>
           <DayRings onPress={() => router.push('/review')} rings={[
             { label: t.rings.tasks, value: todayTasks.filter((x) => x.completed).length, goal: todayTasks.length, color: '#fa114f' },
@@ -307,7 +308,7 @@ export default function Tasks() {
         </Pressable>
       ) : null}
 
-      {!selecting ? <ViewSwitch value={view} onChange={setView} /> : null}
+      {!selecting ? <ViewSwitch value={view} onChange={setView} onAdd={desk && list !== 'done' ? () => setAdding(true) : undefined} /> : null}
       {!selecting ? <GroupSwitch value={groupBy} onChange={setGroupBy} /> : null}
 
       {tasks.loading ? <Loading /> : view !== 'list' && !grouped.some((x) => x.data.length) ? (
@@ -352,7 +353,7 @@ export default function Tasks() {
         />
       )}
 
-      {list !== 'done' ? (
+      {list !== 'done' && !desk ? (
         <Tap onPress={() => setAdding(true)} feel="tap" give={0.88} accessibilityRole="button" accessibilityLabel={t.today.addTask}
           style={{ position: 'absolute', bottom: 20, [dir === 'rtl' ? 'left' : 'right']: 20, width: 58, height: 58, borderRadius: 29, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center', elevation: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } }}>
           <Ionicons name="add" size={32} color={c.onPrimary} />

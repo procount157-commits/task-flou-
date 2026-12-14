@@ -361,6 +361,7 @@ const ar = {
     kolb: ['نعم', 'لا', 'إلى حد ما', 'لا أعرف بعد', 'قلق', 'ثقة', 'ضيق الوقت', 'قلة التحضير'],
     suggestAI: '✨ اقترح لي مهام', suggested: 'اقتراحات', addAll: '➕ أضف الكل', autoSplit: '✂️ قسّم كل مهمة جديدة إلى مهام فرعية تلقائياً',
   },
+  web: { workspace: 'مساحة العمل' },
   pages: {
     title: 'الصفحات', sub: 'ملاحظات ومشاريع بأسلوب نوشن', newPage: 'صفحة جديدة', untitled: 'بدون عنوان', addSub: 'صفحة فرعية',
     empty: 'لا صفحات بعد — أنشئ أول صفحة', placeholder: 'اكتب، أو اضغط «/» للأوامر', titlePh: 'بدون عنوان', subpages: 'الصفحات الفرعية',
@@ -804,6 +805,7 @@ const en: Translations = {
     kolb: ['Yes', 'No', 'Somewhat', 'Not sure yet', 'Anxiety', 'Confidence', 'Lack of time', 'Poor preparation'],
     suggestAI: '✨ Suggest tasks for me', suggested: 'Suggestions', addAll: '➕ Add all', autoSplit: '✂️ Split every new task into subtasks automatically',
   },
+  web: { workspace: 'Workspace' },
   pages: {
     title: 'Pages', sub: 'Notion-style notes and projects', newPage: 'New page', untitled: 'Untitled', addSub: 'Sub-page',
     empty: 'No pages yet — create the first one', placeholder: "Type, or press '/' for commands", titlePh: 'Untitled', subpages: 'Sub-pages',

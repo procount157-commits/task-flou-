@@ -9,7 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
-import { useLang, useTheme } from '@/ctx/Lang';
+import { useDesk, useLang, useTheme } from '@/ctx/Lang';
 import { usePomodoro } from '@/ctx/Pomodoro';
 import { fmtClock } from '@/lib/dates';
 import { GrowBar, IN, OUT, SPRING, Tap, Tick, haptic } from '@/ui/motion';
@@ -50,7 +50,9 @@ export const Row = ({ children, style, gap = 8, wrap }: { children?: React.React
 
 export function Card({ children, style, onPress }: { children?: React.ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
   const c = useTheme();
-  const s: StyleProp<ViewStyle> = [{ backgroundColor: c.card, borderRadius: 14, padding: 14, gap: 8 }, style];
+  const desk = useDesk();
+  // on the desktop workspace a card is a bordered block on white paper, not a raised phone tile
+  const s: StyleProp<ViewStyle> = [{ backgroundColor: c.card, borderRadius: desk ? 8 : 14, padding: 14, gap: 8, ...(desk ? { borderWidth: 1, borderColor: c.border } : {}) }, style];
   return onPress ? <Tap onPress={onPress} give={0.985} style={s}>{children}</Tap> : <View style={s}>{children}</View>;
 }
 
@@ -59,6 +61,7 @@ export function Btn({ title, onPress, kind = 'primary', small, disabled, loading
   const c = useTheme();
   const bg = kind === 'primary' ? c.primary : kind === 'danger' ? c.danger : c.soft;
   const fg = kind === 'ghost' ? c.primary : kind === 'danger' ? '#fff' : c.onPrimary;
+  const desk = useDesk();
   return (
     <Tap
       onPress={onPress}
@@ -68,9 +71,11 @@ export function Btn({ title, onPress, kind = 'primary', small, disabled, loading
       style={[
         { backgroundColor: bg, borderRadius: small ? 10 : 12, paddingVertical: small ? 7 : 13, paddingHorizontal: small ? 12 : 16, alignItems: 'center', justifyContent: 'center' },
         style,
+        // desktop buttons are compact and as wide as their words, like Notion's and ClickUp's
+        desk ? { borderRadius: 6, paddingVertical: small ? 5 : 7, paddingHorizontal: small ? 10 : 14, flexGrow: 0, flexShrink: 0, flexBasis: 'auto', alignSelf: 'flex-start' } : null,
       ]}>
       <View style={{ opacity: disabled ? 0.45 : 1 }}>
-        {loading ? <ActivityIndicator color={fg} size="small" /> : <Text style={{ color: fg, fontWeight: '700', fontSize: small ? 12.5 : 15, textAlign: 'center' }}>{title}</Text>}
+        {loading ? <ActivityIndicator color={fg} size="small" /> : <Text style={{ color: fg, fontWeight: desk ? '600' : '700', fontSize: desk ? 14 : small ? 12.5 : 15, textAlign: 'center' }}>{title}</Text>}
       </View>
     </Tap>
   );
@@ -301,8 +306,9 @@ export function Screen({ children, scroll = true, fab, scrollRef }: { children?:
   const c = useTheme();
   const { dir } = useLang();
   const { width } = useWindowDimensions();
-  // tablets get a centred column instead of edge-to-edge rows
-  const inner: ViewStyle = { padding: 16, gap: 16, width: '100%', maxWidth: 900, alignSelf: 'center', paddingBottom: fab ? 96 : 28, paddingHorizontal: width >= 768 ? 24 : 16 };
+  const desk = useDesk();
+  // tablets get a centred column instead of edge-to-edge rows; the desktop workspace a Notion-width page
+  const inner: ViewStyle = { padding: 16, gap: 16, width: '100%', maxWidth: desk ? 960 : 900, alignSelf: 'center', paddingBottom: fab ? 96 : 28, paddingHorizontal: desk ? 56 : width >= 768 ? 24 : 16 };
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, direction: dir }}>
       <PomodoroBar />

@@ -3,7 +3,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useLang } from '@/ctx/Lang';
+import { useDesk, useLang } from '@/ctx/Lang';
 import { nowTime, today } from '@/lib/dates';
 import { db } from '@/lib/db';
 import { autoSyncTask } from '@/lib/devicecal';
@@ -21,6 +21,7 @@ const OWN_MIC = ['/checkin', '/journal'];
 /** Say anything from any screen: the AI files it as a task, an idea, a journal line, a goal number or this hour's note. */
 export function FloatingMic() {
   const { t, dir } = useLang();
+  const desk = useDesk();
   const undo = useUndo();
   const path = usePathname();
   const insets = useSafeAreaInsets();
@@ -77,7 +78,8 @@ export function FloatingMic() {
   };
 
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', bottom: insets.bottom + 74, [dir === 'rtl' ? 'right' : 'left']: 14 }}>
+    // on the desktop workspace it sits in the far corner, clear of the sidebar and with no bottom bar to avoid
+    <View pointerEvents="box-none" style={desk ? { position: 'absolute', bottom: 22, [dir === 'rtl' ? 'left' : 'right']: 22 } : { position: 'absolute', bottom: insets.bottom + 74, [dir === 'rtl' ? 'right' : 'left']: 14 }}>
       <VoiceToText fab onText={(text) => file(text)} />
     </View>
   );

@@ -13,7 +13,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuthProvider, ProfileProvider, useAuth, useProfile } from '@/ctx/Auth';
-import { LangProvider, ThemeProvider, useLang, useTheme, useThemeCtl } from '@/ctx/Lang';
+import { LangProvider, ThemeProvider, useDesk, useLang, useTheme, useThemeCtl } from '@/ctx/Lang';
 import { PomodoroProvider } from '@/ctx/Pomodoro';
 import { today } from '@/lib/dates';
 import { db, kv, preload, useEntity, useKV } from '@/lib/db';
@@ -33,6 +33,7 @@ import { FloatingMic } from '@/ui/FloatingMic';
 import { NAV_CATALOG, NAV_DEFAULT, NavBar } from '@/ui/NavBar';
 import { CelebrationProvider, UndoProvider } from '@/ui/shared';
 import { Text } from '@/ui/text';
+import { DeskHeader, DeskTitle, WebSidebar } from '@/ui/WebSidebar';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 installGlobalErrorLog();
@@ -87,9 +88,14 @@ function AppTabs() {
       <Ionicons name={rtl ? 'chevron-forward' : 'chevron-back'} size={24} color={c.text} />
     </Pressable>
   );
+  // the web on a wide window is a desktop workspace: a sidebar instead of the bottom bar, a breadcrumb instead of the large title
+  const desk = useDesk();
   return (
+    <View style={{ flex: 1, flexDirection: 'row', direction: dir, backgroundColor: c.bg }}>
+    {desk ? <WebSidebar /> : null}
+    <View style={{ flex: 1 }}>
     <Tabs
-      tabBar={(props) => <NavBar state={props.state} />}
+      tabBar={(props) => (desk ? null : <NavBar state={props.state} />)}
       screenOptions={({ route }) => {
         const inner = HIDDEN.includes(route.name) && !top.has(route.name);
         return {
@@ -97,7 +103,9 @@ function AppTabs() {
           headerTitleAlign: 'center',
           headerStyle: { backgroundColor: c.bg },
           // a large title under a slim bar, the way a well-made phone app opens each place
-          header: ({ options }) => <LargeHeader title={String(options.title ?? '')} back={inner} />,
+          header: ({ options }) => (desk
+            ? <View><DeskHeader title={String(options.title ?? '')} />{route.name === 'pages' ? null : <DeskTitle title={String(options.title ?? '')} />}</View>
+            : <LargeHeader title={String(options.title ?? '')} back={inner} />),
           headerTintColor: c.text,
           headerShadowVisible: false,
           // the header is physical, so the back arrow moves to the reading-start side by hand
@@ -119,6 +127,8 @@ function AppTabs() {
       ))}
       {HIDDEN.map((name) => <Tabs.Screen key={name} name={name} options={{ href: null }} />)}
     </Tabs>
+    </View>
+    </View>
   );
 }
 
