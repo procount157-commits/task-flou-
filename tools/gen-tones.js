@@ -285,6 +285,13 @@ const pieces = {
   chime_kalimba() { const tr = track(2); [[0, 67], [0.14, 74], [0.28, 79], [0.5, 83]].forEach(([t, m]) => kalimba(tr, t, m, 0.9, 0)); return reverb(tr, 0.3); },
   chime_harp() { const tr = track(2.6); [62, 66, 69, 74, 78, 81].forEach((m, i) => harp(tr, i * 0.085, m, 0.8, i * 0.2 - 0.5)); return reverb(tr, 0.35); },
   chime_bowl() { const tr = track(3.4); bowl(tr, 0, 62, 1, 0); glass(tr, 0.04, 81, 0.25, 0.2); return reverb(tr, 0.35); },
+  /* crisp, clean phone-style alerts: short glass and mallet figures, composed here */
+  chime_glass() { const tr = track(1.6); [[0, 84], [0.11, 91], [0.22, 96]].forEach(([t, m]) => glass(tr, t, m, 0.9, 0, 0.45)); return reverb(tr, 0.22); },
+  chime_pulse() { const tr = track(1.5); [[0, 88], [0.09, 88], [0.36, 88], [0.45, 88]].forEach(([t, m]) => marimba(tr, t, m, 0.95, 0, 0.6)); return reverb(tr, 0.15); },
+  chime_ding() { const tr = track(2.2); celesta(tr, 0, 96, 0.9, 0, 0.9); glass(tr, 0, 84, 0.55, 0, 0.7); return reverb(tr, 0.3); },
+  chime_breeze() { const tr = track(2); [79, 81, 84, 86, 91].forEach((m, i) => celesta(tr, i * 0.065, m, 0.75, i * 0.25 - 0.5, 0.6)); return reverb(tr, 0.3); },
+  chime_signal() { const tr = track(1.4); [[0, 76], [0.07, 83], [0.14, 88]].forEach(([t, m]) => marimba(tr, t, m, 1, 0, 0.7)); return reverb(tr, 0.12); },
+  chime_echo() { const tr = track(2); [[0, 1], [0.24, 0.5], [0.48, 0.25]].forEach(([t, v]) => glass(tr, t, 89, v, 0, 0.4)); return reverb(tr, 0.35); },
   chime_qanun() { const tr = track(2); [[0, 74], [0.13, 78], [0.26, 79], [0.4, 81]].forEach(([t, m]) => qanun(tr, t, m, 0.9, 0)); return reverb(tr, 0.25); },
 };
 

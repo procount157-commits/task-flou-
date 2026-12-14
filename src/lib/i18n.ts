@@ -297,7 +297,7 @@ const ar = {
   nudge: {
     title: 'تذكير بهدفك', morning: 'صباح الخير — أهم مهام اليوم', emptyDay: 'لا مهام لليوم بعد — افتح «يومي» واطلب ترتيب يومك', review: 'حان وقت مراجعة أسبوعك — دقيقتان تكفي',
     settings: 'التنبيهات الذكية', goalsToggle: 'ذكّرني بأهدافي وأحلامي (يكتبها الذكاء الاصطناعي)', timesNow: 'الأوقات', morningToggle: 'موجز الصباح بأهم 3 مهام', morningAt: 'وقت الموجز',
-    reviewToggle: 'تذكير المراجعة الأسبوعية (الجمعة 6 مساءً)', speakToggle: 'اقرأ تذكيرات الأهداف بصوت مسموع', tone: 'نغمة الرسائل والتذكيرات', tones: { classic: 'الجرس الأصلي', harp: 'قيثارة', drop: 'قطرات', kalimba: 'كاليمبا', bowl: 'وعاء هادئ', qanun: 'قانون' }, test: 'جرّب الصوت',
+    reviewToggle: 'تذكير المراجعة الأسبوعية (الجمعة 6 مساءً)', speakToggle: 'اقرأ تذكيرات الأهداف بصوت مسموع', tone: 'نغمة الرسائل والتذكيرات', tones: { classic: 'الجرس الأصلي', harp: 'قيثارة', drop: 'قطرات', kalimba: 'كاليمبا', bowl: 'وعاء هادئ', qanun: 'قانون', glass: 'زجاج ✦', pulse: 'نبضة ✦', ding: 'رنّة ✦', breeze: 'نسيم ✦', signal: 'إشارة ✦', echo: 'صدى ✦' }, test: 'جرّب الصوت',
   },
   roadmap: {
     breakdown: 'خطّط لهذا الهدف معي', breakdownHint: 'أسألك أولاً عن النتيجة التي تريدها ودافعك ووقتك ومواردك وعوائقك، ثم أصمم خطة على مقاسك تراجعها وتعدّلها قبل أن يُحفظ أي شيء.',
@@ -413,7 +413,7 @@ const ar = {
     },
     now: 'سؤال هذه الساعة', another: 'سؤال آخر', saved: 'حُفظت في يوميات اليوم', nextIn: 'السؤال القادم بعد', off: 'أسئلة الساعة متوقفة', turnOn: 'شغّلها', focus: 'مؤقّت العمل', stop: 'أوقف المؤقّت',
     kinds: { aware: 'وعي', alert: 'تنبيه', drive: 'تحفيز' }, settings: 'متى وكيف تظهر', every: 'كل كم ساعة', everyN: { '1': 'كل ساعة', '2': 'كل ساعتين', '3': 'كل 3 ساعات' },
-    enable: 'اسألني أثناء اليوم', tone: 'نغمة السؤال', tones: { harp: 'قيثارة', drop: 'قطرات', kalimba: 'كاليمبا', bowl: 'وعاء هادئ', qanun: 'قانون', none: 'بلا صوت' }, overlay: 'أظهر السؤال كبطاقة فوق التطبيقات', note: 'البطاقة لا تلزمك بشيء: اضغط «حسناً»، أو اسحبها لأعلى، أو اتركها فتختفي بعد دقيقة.', test: 'أظهر البطاقة الآن', hours: 'ساعات اليوم', empty: 'لم تكتب شيئاً في هذه الساعة', write: 'اكتب',
+    enable: 'اسألني أثناء اليوم', tone: 'نغمة السؤال', tones: { harp: 'قيثارة', drop: 'قطرات', kalimba: 'كاليمبا', bowl: 'وعاء هادئ', qanun: 'قانون', glass: 'زجاج ✦', pulse: 'نبضة ✦', ding: 'رنّة ✦', breeze: 'نسيم ✦', signal: 'إشارة ✦', echo: 'صدى ✦', none: 'بلا صوت' }, overlay: 'أظهر السؤال كبطاقة فوق التطبيقات', note: 'البطاقة لا تلزمك بشيء: اضغط «حسناً»، أو اسحبها لأعلى، أو اتركها فتختفي بعد دقيقة.', test: 'أظهر البطاقة الآن', hours: 'ساعات اليوم', empty: 'لم تكتب شيئاً في هذه الساعة', write: 'اكتب',
   },
   phone: {
     title: 'إعداد الهاتف', ready: 'هاتفك جاهز — لن يفوتك سؤال ولا منبّه', left: 'خطوات باقية: {n}. بعدها تعمل الأسئلة والمنبّه بلا انقطاع', why: 'نظام {m} يوقف التطبيقات في الخلفية ليوفّر البطارية. هذه الخطوات تستثني «حياتي» من ذلك.',
@@ -740,7 +740,7 @@ const en: Translations = {
   nudge: {
     title: 'Your goal', morning: 'Good morning — today’s top tasks', emptyDay: 'No tasks for today yet — open My day and let the AI arrange it', review: 'Time for your weekly review — two minutes is enough',
     settings: 'Smart reminders', goalsToggle: 'Remind me of my goals and dreams (written by AI)', timesNow: 'Times', morningToggle: 'Morning brief with the top 3 tasks', morningAt: 'Brief time',
-    reviewToggle: 'Weekly review reminder (Friday 6 pm)', speakToggle: 'Read goal reminders aloud', tone: 'Message and reminder tone', tones: { classic: 'Original bell', harp: 'Harp', drop: 'Drops', kalimba: 'Kalimba', bowl: 'Singing bowl', qanun: 'Qanun' }, test: 'Test the voice',
+    reviewToggle: 'Weekly review reminder (Friday 6 pm)', speakToggle: 'Read goal reminders aloud', tone: 'Message and reminder tone', tones: { classic: 'Original bell', harp: 'Harp', drop: 'Drops', kalimba: 'Kalimba', bowl: 'Singing bowl', qanun: 'Qanun', glass: 'Glass ✦', pulse: 'Pulse ✦', ding: 'Ding ✦', breeze: 'Breeze ✦', signal: 'Signal ✦', echo: 'Echo ✦' }, test: 'Test the voice',
   },
   roadmap: {
     breakdown: 'Plan this goal with me', breakdownHint: 'I first ask about the result you want, your motivation, time, resources and obstacles, then design a plan that fits you — you review and edit it before anything is saved.',
@@ -856,7 +856,7 @@ const en: Translations = {
     },
     now: 'This hour’s question', another: 'Another question', saved: 'Saved to today’s journal', nextIn: 'Next question in', off: 'Hourly questions are off', turnOn: 'Turn on', focus: 'Work timer', stop: 'Stop the timer',
     kinds: { aware: 'Awareness', alert: 'Alert', drive: 'Drive' }, settings: 'When and how it appears', every: 'How often', everyN: { '1': 'Every hour', '2': 'Every 2 hours', '3': 'Every 3 hours' },
-    enable: 'Ask me through the day', tone: 'Question tone', tones: { harp: 'Harp', drop: 'Drops', kalimba: 'Kalimba', bowl: 'Singing bowl', qanun: 'Qanun', none: 'Silent' }, overlay: 'Show the question as a card over other apps', note: 'The card asks nothing of you: tap OK, swipe it up, or leave it and it goes after a minute.', test: 'Show the card now', hours: 'Today’s hours', empty: 'Nothing written in this hour', write: 'Write',
+    enable: 'Ask me through the day', tone: 'Question tone', tones: { harp: 'Harp', drop: 'Drops', kalimba: 'Kalimba', bowl: 'Singing bowl', qanun: 'Qanun', glass: 'Glass ✦', pulse: 'Pulse ✦', ding: 'Ding ✦', breeze: 'Breeze ✦', signal: 'Signal ✦', echo: 'Echo ✦', none: 'Silent' }, overlay: 'Show the question as a card over other apps', note: 'The card asks nothing of you: tap OK, swipe it up, or leave it and it goes after a minute.', test: 'Show the card now', hours: 'Today’s hours', empty: 'Nothing written in this hour', write: 'Write',
   },
   phone: {
     title: 'Phone setup', ready: 'Your phone is ready — no question or alarm will be missed', left: '{n} steps left for questions and alarms to run without a break', why: '{m} stops apps in the background to save battery. These steps exempt Hayati.',

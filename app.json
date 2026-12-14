@@ -78,7 +78,13 @@
             "./assets/sounds/chime_drop.mp3",
             "./assets/sounds/chime_kalimba.mp3",
             "./assets/sounds/chime_bowl.mp3",
-            "./assets/sounds/chime_qanun.mp3"
+            "./assets/sounds/chime_qanun.mp3",
+            "./assets/sounds/chime_glass.mp3",
+            "./assets/sounds/chime_pulse.mp3",
+            "./assets/sounds/chime_ding.mp3",
+            "./assets/sounds/chime_breeze.mp3",
+            "./assets/sounds/chime_signal.mp3",
+            "./assets/sounds/chime_echo.mp3"
           ]
         }
       ],

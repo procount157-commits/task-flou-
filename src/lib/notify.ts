@@ -11,7 +11,7 @@ const native = Platform.OS !== 'web';
 // the app's own loud three-note chime, and the channel that carries it
 const CLASSIC = 'notify_chime.wav';
 // the reminders' tone; Android fixes a channel's sound, so each tone has a channel of its own
-export type ReminderTone = 'classic' | 'harp' | 'drop' | 'kalimba' | 'bowl' | 'qanun';
+export type ReminderTone = 'classic' | 'harp' | 'drop' | 'kalimba' | 'bowl' | 'qanun' | 'glass' | 'pulse' | 'ding' | 'breeze' | 'signal' | 'echo';
 let tone: ReminderTone = 'classic';
 let CHIME = CLASSIC;
 let MAIN = 'main';
@@ -122,7 +122,7 @@ export async function syncReminders(habits: Habit[], tasks: DailyTask[], labels:
 
 /* ───────── hourly check-in ───────── */
 export type CheckinSettings = { enabled: boolean; from: string; to: string; every?: number; tone?: ChimeTone };
-export type ChimeTone = 'harp' | 'drop' | 'kalimba' | 'bowl' | 'qanun' | 'none';
+export type ChimeTone = 'harp' | 'drop' | 'kalimba' | 'bowl' | 'qanun' | 'glass' | 'pulse' | 'ding' | 'breeze' | 'signal' | 'echo' | 'none';
 // on by default: the hourly question is the heart of the app
 export const CHECKIN_DEFAULTS: CheckinSettings = { enabled: true, from: '07:00', to: '23:00' };
 
