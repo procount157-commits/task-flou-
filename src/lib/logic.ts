@@ -1,6 +1,8 @@
 import { addDays, today, weekday } from './dates';
 import { db, kv, peek } from './db';
 import type { DailyTask, Goal, GoalLevel, Habit, HabitLog, Priority } from './types';
+import { habitScheduled, logDone, pct } from '@/core/habits';
+export { habitScheduled, logDone, pct };
 
 export const LEVELS: GoalLevel[] = ['life', 'ten_years', 'three_years', 'one_year', 'three_months', 'one_month', 'one_week'];
 export const childLevel = (l: GoalLevel): GoalLevel | undefined => LEVELS[LEVELS.indexOf(l) + 1];
@@ -46,13 +48,7 @@ export async function materializeRepeats(date: string) {
     })));
 }
 
-export const habitScheduled = (h: Habit, date: string) =>
-  h.is_active !== false &&
-  (!h.start_date || date >= h.start_date) &&
-  (!h.end_date || date <= h.end_date) &&
-  (!h.repeat_days?.length || h.repeat_days.includes(weekday(date)));
 
-export const logDone = (h: Habit, log?: HabitLog) => !!log && (log.completed || (log.count ?? 0) >= (h.daily_count || 1));
 
 // Consecutive scheduled days completed, counting back from today; an unfinished today does not break the run.
 export function calcStreak(h: Habit, logs: HabitLog[], upto = today()) {
@@ -105,7 +101,6 @@ export function nextStep(g: Goal, all: Goal[]): DailyTask | undefined {
 }
 
 export const avg = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : 0);
-export const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 export const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
 export const money = (n: number) => (Math.round(n * 100) / 100).toLocaleString('en-US');
 

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddTask } from './AddTask';
 import { SubRow, TaskDetail, useTaskActions } from './taskparts';
+import { ProgressStrip } from '@/ui/charts';
 import { BoardView, GroupBy, GroupSwitch, TableView, ViewKind, ViewSwitch, regroup } from './taskviews';
 import { PostponeSheet, SwipeTask } from './taskswipe';
 import { PALETTE, useDesk, useLang, useTheme } from '@/ctx/Lang';
@@ -142,7 +143,21 @@ export default function Tasks() {
   }, [top, lists, day]);
 
   const grouped = useMemo(() => regroup(sections, groupBy, lists, t), [sections, groupBy, lists, t]);
-  const shown = useMemo(() => grouped.filter((x) => x.data.length || x.key === 'done').map((x) => ({ ...x, total: x.data.length, data: collapsed.includes(x.key) ? [] : x.data })), [sections, collapsed]);
+  const shown = useMemo(() => grouped.filter((x) => x.data.length || x.key === 'done').map((x) => ({ ...x, total: x.data.length, data: collapsed.includes(x.key) ? [] : x.data })), [grouped, collapsed]);
+
+  // the tasks the open list covers, finished or not, for its progress bar
+  const scope = useMemo(() => {
+    const end = addDays(day, 6);
+    if (focusDate) return top.filter((x) => x.date === focusDate);
+    if (custom) return top.filter((x) => x.list_id === custom.id);
+    if (list === 'today') return top.filter((x) => x.date === day);
+    if (list === 'tomorrow') return top.filter((x) => x.date === addDays(day, 1));
+    if (list === 'week') return top.filter((x) => isDate(x.date) && x.date >= day && x.date <= end);
+    if (list === 'inbox') return top.filter((x) => !isDate(x.date));
+    if (list === 'all') return top;
+    return [];
+  }, [top, list, custom, day, focusDate]);
+  const scopeDone = scope.filter((x) => x.completed).length;
   const openCount = sections.filter((s) => s.key !== 'done' && s.key !== 'alldone').reduce((n, s) => n + s.data.length, 0);
   const highPending = top.some((x) => x.priority === 'high' && !x.completed && isDate(x.date) && x.date <= day);
   const tier = tierOf(points);
@@ -308,6 +323,11 @@ export default function Tasks() {
         </Pressable>
       ) : null}
 
+      {!selecting && scope.length ? (
+        <View style={{ marginHorizontal: 16, marginTop: 8, marginBottom: 6 }}>
+          <ProgressStrip label={t.ana.listProgress} done={scopeDone} total={scope.length} color={custom?.color} />
+        </View>
+      ) : null}
       {!selecting ? <ViewSwitch value={view} onChange={setView} onAdd={desk && list !== 'done' ? () => setAdding(true) : undefined} /> : null}
       {!selecting ? <GroupSwitch value={groupBy} onChange={setGroupBy} /> : null}
 

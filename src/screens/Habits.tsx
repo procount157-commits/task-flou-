@@ -13,6 +13,8 @@ import { Badge, Btn, Card, Check, Chips, Empty, Loading, Progress, Row, Screen, 
 import { HABIT_SHELVES, HabitIdea, ideaIcon, ideaName } from '@/lib/habitLibrary';
 import { AddMark, IconName, ListGroup, ListRow, MoreBtn, Tile } from '@/ui/list';
 import { useCelebrate } from '@/ui/shared';
+import { BarChart, ProgressStrip } from '@/ui/charts';
+import { daySeries } from '@/lib/stats';
 
 export default function Habits() {
   const c = useTheme();
@@ -27,6 +29,9 @@ export default function Habits() {
   const week = lastDays(7);
 
   const ordered = useMemo(() => [...habits.items].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)), [habits.items]);
+  // today's due habits and the last seven days, for the progress bar and the week chart
+  const series7 = useMemo(() => daySeries([], habits.items, logs.items, [], 7, day), [habits.items, logs.items, day]);
+  const todayRow = series7[series7.length - 1];
 
   // A missed day resets the streak, so stored streaks are re-derived from the logs whenever either changes.
   useEffect(() => {
@@ -99,6 +104,13 @@ export default function Habits() {
           <Btn title={`+ ${t.habits.add}`} onPress={() => setForm({})} style={{ flex: 1 }} />
           <Btn kind="ghost" title={t.habits.templates} onPress={() => openShelf(shelf)} style={{ flex: 1 }} />
         </Row>
+        {todayRow && todayRow.habitsDue ? (
+          <Card>
+            <ProgressStrip icon="🔥" label={t.ana.habitsToday2} done={todayRow.habitsDone} total={todayRow.habitsDue} color={c.warn} />
+            <Txt v="small">{t.ana.week}</Txt>
+            <BarChart height={70} data={series7.map((w) => ({ label: t.daysShort[new Date(`${w.date}T12:00:00`).getDay()], value: w.habitsDone, value2: w.habitsDue, color: c.warn }))} />
+          </Card>
+        ) : null}
         {ordered.length < 4 ? (
           <ListGroup>
             <ListRow title={t.habits.miniTitle} sub={t.habits.miniSub} icon="flash" onPress={() => openShelf('mini')} />

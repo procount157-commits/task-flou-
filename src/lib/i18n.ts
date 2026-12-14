@@ -189,6 +189,8 @@ const ar = {
     statusDist: 'توزيع حالة الأهداف', top5: 'أعلى 5 أهداف تقدماً', activeHabits: 'عادات نشطة', daysDone: 'أيام مكتملة', bestStreak: 'أفضل سلسلة',
     habitsToday: 'منجزة اليوم', habitActivity: 'نشاط العادات (14 يوم)', commitment: 'الالتزام بالعادات (30 يوم)', taskRate: 'إنجاز المهام',
     goalRate: 'تقدم الأهداف', habitRate: 'التزام العادات', d: 'يوم', taskActivity: 'نشاط المهام (14 يوم)', doneVsTotal: 'مكتمل مقابل الإجمالي',
+    day: 'اليوم', dayScore: 'نتيجة اليوم', dayCurve: 'منحنى أيامك (14 يوم)', focusBars: 'دقائق التركيز يومياً', heat: 'خريطة الإنجاز (آخر 16 أسبوع)',
+    less: 'أقل', more: 'أكثر', score: 'النتيجة', focus: 'التركيز', listProgress: 'تقدّم القائمة', habitsToday2: 'عادات اليوم', week: 'هذا الأسبوع', min: 'د',
   },
   motiv: {
     quote: 'اقتباس اليوم', sendTo: 'أرسل الإيميل إلى', send: 'إرسال الإيميل التحفيزي', preview: 'معاينة ما سيصلك', sent: 'تم تجهيز الإيميل في تطبيق البريد ✓',
@@ -632,6 +634,8 @@ const en: Translations = {
     statusDist: 'Goal status split', top5: 'Top 5 goals by progress', activeHabits: 'Active habits', daysDone: 'Days done', bestStreak: 'Best streak',
     habitsToday: 'Done today', habitActivity: 'Habit activity (14 days)', commitment: 'Habit commitment (30 days)', taskRate: 'Task completion',
     goalRate: 'Goal progress', habitRate: 'Habit commitment', d: 'd', taskActivity: 'Task activity (14 days)', doneVsTotal: 'Done vs total',
+    day: 'Today', dayScore: "Today's score", dayCurve: 'Your days (14 days)', focusBars: 'Focus minutes per day', heat: 'Completion map (last 16 weeks)',
+    less: 'Less', more: 'More', score: 'Score', focus: 'Focus', listProgress: 'List progress', habitsToday2: "Today's habits", week: 'This week', min: 'm',
   },
   motiv: {
     quote: 'Quote of the day', sendTo: 'Send the email to', send: 'Send motivation email', preview: 'Preview of what you get', sent: 'Email prepared in your mail app ✓',

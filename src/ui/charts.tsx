@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Svg, { Circle, Path, Polyline } from 'react-native-svg';
 
 import { Progress, Row, Txt } from './kit';
-import { useTheme } from '@/ctx/Lang';
+import { useLang, useTheme } from '@/ctx/Lang';
 import { Text } from '@/ui/text';
 
 export type Point = { label: string; value: number; value2?: number; color?: string };
@@ -106,6 +106,93 @@ export function HBars({ data, suffix = '%' }: { data: Point[]; suffix?: string }
           <Progress value={d.value} color={d.color} />
         </View>
       ))}
+    </View>
+  );
+}
+
+// A labelled progress bar: what it measures, "done / total" and the percentage, over an animated bar.
+export function ProgressStrip({ label, done, total, color, unit = '', icon }: { label: string; done: number; total: number; color?: string; unit?: string; icon?: string }) {
+  const c = useTheme();
+  const { dir } = useLang();
+  const value = total ? Math.min(100, Math.round((done / total) * 100)) : 0;
+  const full = total > 0 && done >= total;
+  return (
+    <View style={{ gap: 6, direction: dir }} accessibilityLabel={`${label} ${done}/${total}`}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+        <Text style={{ flex: 1, color: c.text, fontSize: 14, fontWeight: '600', textAlign: dir === 'rtl' ? 'right' : 'left' }}>{icon ? `${icon} ` : ''}{label}</Text>
+        <Text style={{ color: c.muted, fontSize: 12.5 }}>{done}/{total}{unit ? ` ${unit}` : ''}</Text>
+        <Text style={{ color: full ? c.success : color ?? c.primary, fontSize: 13, fontWeight: '700', minWidth: 38, textAlign: 'right' }}>{full ? '✓ ' : ''}{value}%</Text>
+      </View>
+      <View style={{ direction: dir }}><Progress value={value} color={full ? c.success : color} height={8} /></View>
+    </View>
+  );
+}
+
+// Several lines on one grid, each with its own colour and a legend underneath (0–100 by default).
+export function MultiLine({ series, labels, height = 150, max = 100 }: { series: { name: string; color: string; values: number[] }[]; labels: string[]; height?: number; max?: number }) {
+  const c = useTheme();
+  const [w, setW] = useState(0);
+  const pad = 10;
+  const n = labels.length;
+  const x = (i: number) => pad + (n > 1 ? (i / (n - 1)) * (w - pad * 2) : (w - pad * 2) / 2);
+  const y = (v: number) => pad + (1 - Math.min(v, max) / max) * (height - pad * 2);
+  return (
+    <View style={{ direction: 'ltr', gap: 6 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w > 0 ? (
+        <Svg width={w} height={height}>
+          {[0, 0.5, 1].map((g) => <Path key={g} d={`M${pad} ${y(g * max)} H${w - pad}`} stroke={c.border} strokeWidth={1} strokeDasharray={g ? '3 4' : undefined} />)}
+          {series.map((s) => (
+            <React.Fragment key={s.name}>
+              <Polyline points={s.values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} fill="none" stroke={s.color} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+              {n <= 16 ? s.values.map((v, i) => <Circle key={i} cx={x(i)} cy={y(v)} r={2.8} fill={s.color} />) : null}
+            </React.Fragment>
+          ))}
+        </Svg>
+      ) : <View style={{ height }} />}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: pad }}>
+        {labels.map((l, i) => <Text key={i} style={{ fontSize: 9, color: c.muted }}>{n > 8 && i % Math.ceil(n / 7) ? '' : l}</Text>)}
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14 }}>
+        {series.map((s) => (
+          <View key={s.name} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: s.color }} />
+            <Text style={{ fontSize: 12, color: c.muted }}>{s.name}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+// A calendar of squares, one per day in week columns, shaded by that day's score (0–100) — the year-at-a-glance view.
+export function Heatmap({ days, color, less, more, onPick }: { days: { date: string; score: number }[]; color?: string; less: string; more: string; onPick?: (date: string) => void }) {
+  const c = useTheme();
+  const tint = color ?? c.success;
+  const [w, setW] = useState(0);
+  // pad the start so each column runs Sunday → Saturday
+  const first = days.length ? new Date(`${days[0].date}T12:00:00`).getDay() : 0;
+  const cells: ({ date: string; score: number } | null)[] = [...Array(first).fill(null), ...days];
+  const cols = Math.ceil(cells.length / 7);
+  const gap = 3;
+  const size = w ? Math.max(8, Math.min(18, Math.floor((w - gap * (cols - 1)) / cols))) : 12;
+  const shade = (s: number) => (s <= 0 ? c.track : `${tint}${['55', '88', 'bb', 'ff'][Math.min(3, Math.floor(s / 26))]}`);
+  return (
+    <View style={{ direction: 'ltr', gap: 8 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      <View style={{ flexDirection: 'row', gap }}>
+        {Array.from({ length: cols }, (_, ci) => (
+          <View key={ci} style={{ gap }}>
+            {cells.slice(ci * 7, ci * 7 + 7).map((d, ri) => d ? (
+              <Pressable key={ri} onPress={onPick ? () => onPick(d.date) : undefined} accessibilityLabel={`${d.date} ${d.score}%`}
+                style={{ width: size, height: size, borderRadius: 3, backgroundColor: shade(d.score) }} />
+            ) : <View key={ri} style={{ width: size, height: size }} />)}
+          </View>
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
+        <Text style={{ fontSize: 11, color: c.muted }}>{less}</Text>
+        {[0, 30, 55, 80, 100].map((s) => <View key={s} style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: shade(s) }} />)}
+        <Text style={{ fontSize: 11, color: c.muted }}>{more}</Text>
+      </View>
     </View>
   );
 }

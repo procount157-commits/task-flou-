@@ -1,6 +1,6 @@
 import { lastDays, today } from './dates';
 import { avg, goalProgress, habitScheduled, LEVELS, logDone, pct } from './logic';
-import type { DailyTask, Goal, Habit, HabitLog } from './types';
+import type { DailyTask, Goal, Habit, HabitLog, PomodoroSession } from './types';
 
 const top = (tasks: DailyTask[]) => tasks.filter((t) => !t.parent_id);
 
@@ -61,3 +61,5 @@ export function habitStats(habits: Habit[], logs: HabitLog[]) {
     rate: avg(active.map((h) => commitment(h, logs, 30))),
   };
 }
+
+export { daySeries, focusMinutes } from '@/core/days';
