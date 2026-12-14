@@ -83,4 +83,13 @@ export const HABIT_SHELVES: HabitShelf[] = [
   },
 ];
 
+// plain glyphs in place of the coloured emoji, one per idea
+const GLYPH: Record<string, string> = {
+  '💧': 'water', '🛏️': 'bed', '💪': 'barbell', '📖': 'book', '🎯': 'locate', '🚶': 'walk', '🌬️': 'leaf', '🤸': 'body', '🗂️': 'file-tray-full',
+  '💌': 'chatbubble-ellipses', '🔤': 'language', '🙏': 'heart', '📝': 'create', '📵': 'phone-portrait', '🏃': 'fitness', '👟': 'footsteps',
+  '🥗': 'nutrition', '🍬': 'ice-cream', '😴': 'moon', '☀️': 'sunny', '📚': 'library', '🌍': 'globe', '🎧': 'headset', '✍️': 'pencil',
+  '🧘': 'flower', '🧠': 'bulb', '📿': 'book', '🌅': 'partly-sunny', '🌙': 'moon', '🤲': 'gift', '🕌': 'time', '⏱️': 'timer', '🚫': 'ban',
+  '📥': 'mail-open', '🔁': 'repeat', '☎️': 'call', '😊': 'happy', '👨‍👩‍👧': 'people', '🤝': 'hand-left',
+};
+export const ideaIcon = (x: { emoji: string }) => GLYPH[x.emoji] ?? 'ellipse';
 export const ideaName = (x: HabitIdea, lang: Lang) => (lang === 'ar' ? x.ar : x.en);

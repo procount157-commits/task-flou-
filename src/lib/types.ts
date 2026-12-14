@@ -157,6 +157,8 @@ export interface Habit extends Base, RewardFields {
   time?: string;
   // a tiny habit's length, shown as a promise of how little it asks
   minutes?: number;
+  // a plain glyph's name, shown in place of an emoji
+  icon?: string;
   color?: string;
   streak?: number;
   goal_id?: string;

@@ -10,8 +10,8 @@ import { calcStreak, grantReward, habitScheduled, logDone, pct } from '@/lib/log
 import type { Habit } from '@/lib/types';
 import { DragArea, Draggable, DropZone } from '@/ui/drag';
 import { Badge, Btn, Card, Check, Chips, Empty, Loading, Progress, Row, Screen, Sheet, Txt } from '@/ui/kit';
-import { HABIT_SHELVES, HabitIdea, ideaName } from '@/lib/habitLibrary';
-import { AddMark, ListGroup, ListRow, MoreBtn } from '@/ui/list';
+import { HABIT_SHELVES, HabitIdea, ideaIcon, ideaName } from '@/lib/habitLibrary';
+import { AddMark, IconName, ListGroup, ListRow, MoreBtn, Tile } from '@/ui/list';
 import { useCelebrate } from '@/ui/shared';
 
 export default function Habits() {
@@ -40,7 +40,7 @@ export default function Habits() {
 
   const [shelf, setShelf] = useState(HABIT_SHELVES[0].key);
   const shown = HABIT_SHELVES.find((x) => x.key === shelf) ?? HABIT_SHELVES[0];
-  const have = new Set(habits.items.map((h) => h.title));
+  const have = new Set(habits.items.map((h) => h.title.replace(/^\S+\s/, '')).concat(habits.items.map((h) => h.title)));
   const describe = (x: HabitIdea) =>
     [
       x.minutes ? t.habits.min.replace('{n}', String(x.minutes)) : null,
@@ -49,11 +49,11 @@ export default function Habits() {
       x.target_days ? t.habits.challenge.replace('{n}', String(x.target_days)) : null,
     ].filter(Boolean).join(' · ');
   const adopt = (x: HabitIdea) => {
-    const title = `${x.emoji} ${ideaName(x, lang)}`;
+    const title = ideaName(x, lang);
     if (have.has(title)) return;
     habits.create({
       title, frequency: 'daily', repeat_days: [], daily_count: x.daily_count ?? 1, start_date: day, is_active: true, streak: 0, order: habits.items.length,
-      color: x.color, time: x.time, minutes: x.minutes, target_days: x.target_days,
+      icon: ideaIcon(x), time: x.time, minutes: x.minutes, target_days: x.target_days,
     });
   };
   const openShelf = (key: string) => {
@@ -101,7 +101,7 @@ export default function Habits() {
         </Row>
         {ordered.length < 4 ? (
           <ListGroup>
-            <ListRow title={t.habits.miniTitle} sub={t.habits.miniSub} icon="flash" color="#f59f00" onPress={() => openShelf('mini')} />
+            <ListRow title={t.habits.miniTitle} sub={t.habits.miniSub} icon="flash" onPress={() => openShelf('mini')} />
           </ListGroup>
         ) : null}
         {habits.loading ? <Loading /> : !ordered.length ? <Empty icon="🔥" text={t.habits.empty} /> : ordered.map((h) => {
@@ -114,9 +114,10 @@ export default function Habits() {
           return (
             <DropZone key={h.id} id={`item:${h.id}`}>
               <Draggable selfZone={`item:${h.id}`} onDrop={(z) => drop(h, z)}>
-                <Card style={{ borderStartWidth: 4, borderStartColor: h.color ?? c.primary }}>
+                <Card>
                   <Row>
                     <Check round on={done} disabled={!scheduled} onPress={() => tap(h)} />
+                    {h.icon ? <Tile icon={h.icon as IconName} size={36} /> : null}
                     <View style={{ flex: 1, gap: 4 }}>
                       <Txt style={{ fontWeight: '600', fontSize: 15.5 }}>{h.title}</Txt>
                       <Row wrap gap={4}>
@@ -159,20 +160,17 @@ export default function Habits() {
           <Txt v="muted" style={{ lineHeight: 20 }}>{lang === 'ar' ? shown.hintAr : shown.hintEn}</Txt>
           <ListGroup>
             {shown.items.map((x) => {
-              const added = have.has(`${x.emoji} ${ideaName(x, lang)}`);
-              return (
-                <ListRow key={x.en} title={ideaName(x, lang)} sub={describe(x)} emoji={x.emoji} color={x.color} onPress={() => adopt(x)}
-                  end={added ? <Txt v="small" color={c.success}>✓ {t.habits.added}</Txt> : <AddMark />} />
-              );
+              const added = have.has(ideaName(x, lang));
+              return <ListRow key={x.en} title={ideaName(x, lang)} sub={describe(x)} icon={ideaIcon(x) as IconName} onPress={() => adopt(x)} end={<AddMark added={added} />} />;
             })}
           </ListGroup>
         </Sheet>
         <Sheet visible={!!menu} onClose={() => setMenu(null)} title={menu?.title}>
           {menu ? (
             <ListGroup>
-              <ListRow title={t.c.edit} icon="create-outline" color="#4c6ef5" onPress={() => { setForm(menu); setMenu(null); }} />
-              <ListRow title={t.habits.exportGcal} icon="calendar-outline" color="#12b886" onPress={() => { exportHabit(menu, day); setMenu(null); }} />
-              <ListRow title={t.c.copy} icon="copy-outline" color="#7950f2" onPress={() => { clone(menu); setMenu(null); }} />
+              <ListRow title={t.c.edit} icon="create-outline" onPress={() => { setForm(menu); setMenu(null); }} />
+              <ListRow title={t.habits.exportGcal} icon="calendar-outline" onPress={() => { exportHabit(menu, day); setMenu(null); }} />
+              <ListRow title={t.c.copy} icon="copy-outline" onPress={() => { clone(menu); setMenu(null); }} />
               <ListRow title={t.c.delete} icon="trash-outline" danger end={null} onPress={() => { remove(menu.id); setMenu(null); }} />
             </ListGroup>
           ) : null}

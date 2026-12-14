@@ -29,8 +29,9 @@ const light = {
   danger: '#e03131', success: '#2f9e44', warn: '#f08c00', soft: '#edf2ff', track: '#e9ecef',
 };
 const dark: typeof light = {
-  bg: '#0f1115', card: '#1a1d24', text: '#f1f2f4', muted: '#9aa1ad', border: '#2b2f39', primary: '#6b8cff', onPrimary: '#ffffff',
-  danger: '#f87171', success: '#4ade80', warn: '#fbbf24', soft: '#23263a', track: '#2b2f39',
+  // near-black and neutral greys, no blue cast: colour is kept for what needs the eye
+  bg: '#0b0b0c', card: '#171718', text: '#f5f5f5', muted: '#a3a3a3', border: '#262628', primary: '#6b8cff', onPrimary: '#ffffff',
+  danger: '#f87171', success: '#3ddc84', warn: '#fbbf24', soft: '#242426', track: '#2a2a2c',
 };
 export type Colors = typeof light;
 export const PALETTE = ['#4f46e5', '#16a34a', '#d97706', '#dc2626', '#0891b2', '#a855f7', '#ec4899', '#6b7280', '#84cc16', '#f97316', '#14b8a6', '#eab308', '#3b82f6'];
