@@ -17,6 +17,8 @@ import { NoTelegramError, sendTelegram } from '@/lib/telegram';
 import type { DailyTask, TaskList } from '@/lib/types';
 import { Btn, Empty, Input, Loading, PomodoroBar, Row, Sheet, Txt, confirm, notice } from '@/ui/kit';
 import { Tap } from '@/ui/motion';
+import { DayRings } from '@/ui/rings';
+import { ListGroup, ListRow } from '@/ui/list';
 import { Text } from '@/ui/text';
 
 type Section = { key: string; title: string; danger?: boolean; data: DailyTask[] };
@@ -39,6 +41,14 @@ export default function Tasks() {
   const params = useLocalSearchParams<{ date?: string; add?: string }>();
   const tasks = useEntity('DailyTask');
   const goals = useEntity('Goal').items;
+  const habits = useEntity('Habit').items;
+  const habitLogs = useEntity('HabitLog').items;
+  const focusLogs = useEntity('PomodoroSession').items;
+  const [menu, setMenu] = useState(false);
+  const todayTasks = useMemo(() => tasks.items.filter((x) => x.date === today() && !x.parent_id), [tasks.items]);
+  const liveHabits = useMemo(() => habits.filter((h) => h.is_active !== false), [habits]);
+  const habitsDone = useMemo(() => new Set(habitLogs.filter((l) => l.date === today() && l.completed).map((l) => l.habit_id)).size, [habitLogs]);
+  const focusToday = useMemo(() => focusLogs.filter((x) => x.date === today()).reduce((n, x) => n + (x.focus_minutes ?? 0) * Math.max(1, x.sessions_completed ?? 1), 0), [focusLogs]);
   const [points] = useKV('points', 0);
   const [lists, setLists] = useKV<TaskList[]>('lists', NO_LISTS);
   const { toggle, postpone, completeMany, removeMany } = useTaskActions();
@@ -190,20 +200,27 @@ export default function Tasks() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <View style={{ backgroundColor: c.card, paddingTop: insets.top, borderBottomWidth: 1, borderColor: c.border }}>
-        <View style={{ direction: dir, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, height: 54 }}>
-          <Pressable onPress={() => setPanel(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t.tasks.smart}><Ionicons name="menu" size={25} color={c.text} /></Pressable>
-          <View style={{ flex: 1 }}>
-            <Txt v="h" numberOfLines={1}>{title}</Txt>
-          </View>
+      <View style={{ backgroundColor: c.bg, paddingTop: insets.top }}>
+        <View style={{ direction: dir, flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16, height: 46 }}>
+          <Pressable onPress={() => setPanel(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t.tasks.smart}><Ionicons name="list" size={24} color={c.primary} /></Pressable>
+          <View style={{ flex: 1 }} />
           <Txt v="small">{tier.icon} {points}</Txt>
-          <Pressable onPress={() => router.push('/search')} hitSlop={8} accessibilityRole="button" accessibilityLabel={t.search.title}><Ionicons name="search-outline" size={20} color={c.muted} /></Pressable>
-          <Pressable onPress={() => router.push('/day')} hitSlop={8} accessibilityRole="button" accessibilityLabel={t.day.title}><Ionicons name="time-outline" size={21} color={c.muted} /></Pressable>
-          <Pressable onPress={() => router.push('/matrix')} hitSlop={8} accessibilityRole="button" accessibilityLabel={t.tasks.matrix}><Ionicons name="grid-outline" size={20} color={c.muted} /></Pressable>
-          <Pressable onPress={sendPlan} hitSlop={8} accessibilityRole="button" accessibilityLabel={t.tg.sendPlan}><Ionicons name="paper-plane-outline" size={20} color={c.muted} /></Pressable>
-          <Pressable onPress={exportDay} hitSlop={8} accessibilityRole="button" accessibilityLabel={t.today.exportIcs}><Ionicons name="share-outline" size={21} color={c.muted} /></Pressable>
+          <Pressable onPress={() => router.push('/search')} hitSlop={8} accessibilityRole="button" accessibilityLabel={t.search.title}><Ionicons name="search" size={22} color={c.primary} /></Pressable>
+          <Pressable onPress={() => router.push('/day')} hitSlop={8} accessibilityRole="button" accessibilityLabel={t.day.title}><Ionicons name="time-outline" size={23} color={c.primary} /></Pressable>
+          <Pressable onPress={() => setMenu(true)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t.rings.more}><Ionicons name="ellipsis-horizontal-circle" size={24} color={c.primary} /></Pressable>
+        </View>
+        <View style={{ direction: dir, paddingHorizontal: 16, paddingBottom: 6 }}>
+          <Text style={{ color: c.muted, fontSize: 13.5, fontWeight: '600', textAlign: dir === 'rtl' ? 'right' : 'left' }}>{new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</Text>
+          <Text numberOfLines={1} style={{ color: c.text, fontSize: 32, fontWeight: '700', letterSpacing: -0.3, textAlign: dir === 'rtl' ? 'right' : 'left' }}>{title}</Text>
         </View>
       </View>
+      <Sheet visible={menu} onClose={() => setMenu(false)} title={t.rings.more}>
+        <ListGroup>
+          <ListRow title={t.tasks.matrix} icon="grid" onPress={() => { setMenu(false); router.push('/matrix'); }} />
+          <ListRow title={t.tg.sendPlan} icon="paper-plane" onPress={() => { setMenu(false); sendPlan(); }} />
+          <ListRow title={t.today.exportIcs} icon="share" onPress={() => { setMenu(false); exportDay(); }} />
+        </ListGroup>
+      </Sheet>
       <PomodoroBar />
 
       {selecting ? (
@@ -233,12 +250,18 @@ export default function Tasks() {
         </View>
       ) : null}
 
-      <Pressable onPress={() => router.push('/plan')} accessibilityRole="button"
-        style={{ direction: dir, margin: 10, marginBottom: 0, backgroundColor: c.primary, borderRadius: 12, paddingVertical: 11, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Ionicons name="sparkles" size={18} color={c.onPrimary} />
-        <Text style={{ color: c.onPrimary, fontSize: 14, flex: 1, textAlign: dir === 'rtl' ? 'right' : 'left' }}>{t.plan.banner}</Text>
-        <Ionicons name={dir === 'rtl' ? 'chevron-back' : 'chevron-forward'} size={18} color={c.onPrimary} />
-      </Pressable>
+      {!selecting && list === 'today' ? (
+        <View style={{ marginHorizontal: 16, marginTop: 6, gap: 10 }}>
+          <DayRings onPress={() => router.push('/review')} rings={[
+            { label: t.rings.tasks, value: todayTasks.filter((x) => x.completed).length, goal: todayTasks.length, color: '#fa114f' },
+            { label: t.rings.habits, value: habitsDone, goal: liveHabits.length, color: '#a6ff00' },
+            { label: t.rings.focus, value: focusToday, goal: 60, unit: t.rings.min, color: '#00f0ff' },
+          ]} />
+          <ListGroup>
+            <ListRow title={t.plan.banner.replace(/^\p{Extended_Pictographic}\s*/u, '')} icon="sparkles" onPress={() => router.push('/plan')} />
+          </ListGroup>
+        </View>
+      ) : null}
 
       {highPending && list === 'today' && !focusDate ? (
         <Pressable onPress={() => setPush(pick(t.pushes))} accessibilityRole="button" style={{ direction: dir, margin: 10, marginBottom: 0, backgroundColor: c.card, borderRadius: 10, padding: 10, borderWidth: 1, borderColor: c.danger, gap: 4 }}>

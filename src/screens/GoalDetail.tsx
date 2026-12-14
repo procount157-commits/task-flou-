@@ -13,6 +13,7 @@ import { suggestSteps } from '@/lib/goalai';
 import { goalProgress, lastMoved, money, nextStep } from '@/lib/logic';
 import type { Goal } from '@/lib/types';
 import { LineChart } from '@/ui/charts';
+import { ListGroup, ListRow } from '@/ui/list';
 import { Badge, Btn, Card, Check, Empty, Input, Progress, Row, Screen, Section, Sheet, Txt } from '@/ui/kit';
 import { useUndo } from '@/ui/shared';
 import { Text } from '@/ui/text';
@@ -203,11 +204,11 @@ export function RoadmapHub() {
   const day = today();
   return (
     <Screen>
-      <Btn title={t.plan.banner} onPress={() => router.push('/plan')} />
-      <Row>
-        <Btn kind="ghost" style={{ flex: 1 }} title={`📋 ${t.review.title}`} onPress={() => router.push('/review')} />
-        <Btn kind="ghost" style={{ flex: 1 }} title={`🔺 ${t.roadmap.pyramid}`} onPress={() => router.push('/goals/life')} />
-      </Row>
+      <ListGroup>
+        <ListRow title={t.plan.banner.replace(/^\p{Extended_Pictographic}\s*/u, '')} icon="sparkles" onPress={() => router.push('/plan')} />
+        <ListRow title={t.review.title} icon="clipboard" onPress={() => router.push('/review')} />
+        <ListRow title={t.roadmap.pyramid} icon="trophy" onPress={() => router.push('/goals/life')} />
+      </ListGroup>
       {!roots.length ? <Empty icon="🎯" text={t.roadmap.empty} /> : roots.map((g) => {
         const p = goalProgress(g, goals);
         const idle = daysBetween(lastMoved(g, goals), day);

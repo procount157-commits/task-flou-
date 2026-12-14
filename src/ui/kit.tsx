@@ -31,9 +31,9 @@ export function Txt({ v = 'body', color, style, children, numberOfLines, center 
   const c = useTheme();
   const { dir } = useLang();
   const base: TextStyle = {
-    h: { fontSize: 20, fontWeight: '700' as const },
-    sub: { fontSize: 16, fontWeight: '600' as const },
-    body: { fontSize: 14 },
+    h: { fontSize: 22, fontWeight: '700' as const },
+    sub: { fontSize: 17, fontWeight: '700' as const },
+    body: { fontSize: 15 },
     muted: { fontSize: 13, color: c.muted },
     small: { fontSize: 11, color: c.muted },
   }[v];
@@ -50,14 +50,14 @@ export const Row = ({ children, style, gap = 8, wrap }: { children?: React.React
 
 export function Card({ children, style, onPress }: { children?: React.ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
   const c = useTheme();
-  const s: StyleProp<ViewStyle> = [{ backgroundColor: c.card, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: c.border, gap: 8 }, style];
+  const s: StyleProp<ViewStyle> = [{ backgroundColor: c.card, borderRadius: 14, padding: 14, gap: 8 }, style];
   return onPress ? <Tap onPress={onPress} give={0.985} style={s}>{children}</Tap> : <View style={s}>{children}</View>;
 }
 
 type BtnProps = { title: string; onPress?: () => void; kind?: 'primary' | 'ghost' | 'danger'; small?: boolean; disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle> };
 export function Btn({ title, onPress, kind = 'primary', small, disabled, loading, style }: BtnProps) {
   const c = useTheme();
-  const bg = kind === 'primary' ? c.primary : kind === 'danger' ? c.danger : 'transparent';
+  const bg = kind === 'primary' ? c.primary : kind === 'danger' ? c.danger : c.soft;
   const fg = kind === 'ghost' ? c.primary : kind === 'danger' ? '#fff' : c.onPrimary;
   return (
     <Tap
@@ -66,11 +66,11 @@ export function Btn({ title, onPress, kind = 'primary', small, disabled, loading
       accessibilityRole="button"
       feel={kind === 'ghost' ? 'none' : 'tap'}
       style={[
-        { backgroundColor: bg, borderRadius: 12, paddingVertical: small ? 7 : 12, paddingHorizontal: small ? 11 : 16, alignItems: 'center', justifyContent: 'center', borderWidth: kind === 'ghost' ? 1 : 0, borderColor: c.border },
+        { backgroundColor: bg, borderRadius: small ? 10 : 12, paddingVertical: small ? 7 : 13, paddingHorizontal: small ? 12 : 16, alignItems: 'center', justifyContent: 'center' },
         style,
       ]}>
       <View style={{ opacity: disabled ? 0.45 : 1 }}>
-        {loading ? <ActivityIndicator color={fg} size="small" /> : <Text style={{ color: fg, fontWeight: '600', fontSize: small ? 12 : 14, textAlign: 'center' }}>{title}</Text>}
+        {loading ? <ActivityIndicator color={fg} size="small" /> : <Text style={{ color: fg, fontWeight: '700', fontSize: small ? 12.5 : 15, textAlign: 'center' }}>{title}</Text>}
       </View>
     </Tap>
   );
@@ -114,7 +114,7 @@ export function Input({ label, error, style, suggestions, ...p }: InputProps) {
         placeholderTextColor={c.muted}
         {...p}
         style={[
-          { borderWidth: 1, borderColor: error ? c.danger : c.border, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: c.text, backgroundColor: c.card, fontSize: 14, textAlign: dir === 'rtl' ? 'right' : 'left', writingDirection: dir, fontFamily },
+          { borderWidth: error ? 1 : 0, borderColor: c.danger, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, color: c.text, backgroundColor: c.card, fontSize: 14, textAlign: dir === 'rtl' ? 'right' : 'left', writingDirection: dir, fontFamily },
           p.multiline ? { minHeight: 84, textAlignVertical: 'top' } : null,
           style,
         ]}
@@ -134,8 +134,8 @@ export function Chips<V extends string>({ options, value, onChange, scroll }: { 
     const on = o.value === value;
     return (
       <Tap key={o.value} onPress={() => onChange(o.value)} feel="tick" give={0.94} accessibilityRole="button" accessibilityState={{ selected: on }}
-        style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: on ? c.primary : c.border, backgroundColor: on ? c.primary : c.card }}>
-        <Text style={{ color: on ? c.onPrimary : c.text, fontSize: 13 }}>{o.label}</Text>
+        style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: on ? c.text : c.soft }}>
+        <Text style={{ color: on ? c.bg : c.text, fontSize: 13, fontWeight: on ? '700' : '600' }}>{o.label}</Text>
       </Tap>
     );
   });
@@ -155,8 +155,8 @@ export function Progress({ value, color, height = 8 }: { value: number; color?: 
 export function Badge({ text, color }: { text: string; color?: string }) {
   const c = useTheme();
   return (
-    <View style={{ backgroundColor: c.soft, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, borderWidth: color ? 1 : 0, borderColor: color }}>
-      <Text style={{ fontSize: 11, color: color ?? c.text }}>{text}</Text>
+    <View style={{ backgroundColor: color ? color + '26' : c.soft, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 }}>
+      <Text style={{ fontSize: 11.5, fontWeight: '600', color: color ?? c.muted }}>{text}</Text>
     </View>
   );
 }
@@ -302,7 +302,7 @@ export function Screen({ children, scroll = true, fab, scrollRef }: { children?:
   const { dir } = useLang();
   const { width } = useWindowDimensions();
   // tablets get a centred column instead of edge-to-edge rows
-  const inner: ViewStyle = { padding: 14, gap: 14, width: '100%', maxWidth: 900, alignSelf: 'center', paddingBottom: fab ? 96 : 28, paddingHorizontal: width >= 768 ? 24 : 14 };
+  const inner: ViewStyle = { padding: 16, gap: 16, width: '100%', maxWidth: 900, alignSelf: 'center', paddingBottom: fab ? 96 : 28, paddingHorizontal: width >= 768 ? 24 : 16 };
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, direction: dir }}>
       <PomodoroBar />

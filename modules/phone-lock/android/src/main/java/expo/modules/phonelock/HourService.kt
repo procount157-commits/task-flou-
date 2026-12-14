@@ -118,7 +118,7 @@ class HourService : Service() {
       .setContentText(if (focusing) "" else p.optString("timerBody", ""))
       .setOngoing(true)
       .setOnlyAlertOnce(true)
-      .setColor(0xFF4772FA.toInt())
+      .setColor(0xFF0A84FF.toInt())
       .setPriority(NotificationCompat.PRIORITY_LOW)
       .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
       .setContentIntent(Hourly.openApp(this, "hayati://checkin", 9350))
@@ -168,12 +168,12 @@ class HourService : Service() {
     val soft = 0xB3FFFFFF.toInt()
     // one calm dark surface; only a thin accent says what sort of question it is
     val accent = when (kind) {
-      "aware" -> 0xFF5EEAD4.toInt()
-      "alert" -> 0xFFFFB36B.toInt()
-      else -> 0xFF8DA2FF.toInt()
+      "aware" -> 0xFF30D158.toInt()
+      "alert" -> 0xFFFF9F0A.toInt()
+      else -> 0xFF0A84FF.toInt()
     }
-    val surface = 0xFF16181F.toInt()
-    val raised = 0xFF252833.toInt()
+    val surface = 0xFF1C1C1E.toInt()
+    val raised = 0xFF2C2C2E.toInt()
 
     // while the count runs, the whole screen waits behind a veil
     val shade = android.widget.FrameLayout(this)

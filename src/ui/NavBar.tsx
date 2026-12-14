@@ -91,16 +91,16 @@ export function NavBar({ state }: BarProps) {
   const tab = (key: string, icon: keyof typeof Ionicons.glyphMap, label: string, on: boolean, go: () => void, width?: number) => (
     <Tap key={key} onPress={go} feel="tick" give={0.9} onLongPress={() => router.push('/navbar')} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}
       style={{ ...(width ? { width } : { flex: 1 }), alignItems: 'center', paddingTop: 7, paddingBottom: 5, gap: 2 }}>
-      <View style={{ paddingHorizontal: 14, paddingVertical: 3, borderRadius: 14, backgroundColor: on && items.length > 4 ? c.soft : 'transparent' }}>
+      <View style={{ paddingHorizontal: 14, paddingVertical: 3 }}>
         <Ionicons name={on ? (icon.replace('-outline', '') as typeof icon) : icon} size={22} color={on ? c.primary : c.muted} />
       </View>
-      <Text numberOfLines={1} style={{ fontSize: 10, color: on ? c.primary : c.muted, fontWeight: on ? '700' : '400' }}>{label}</Text>
+      <Text numberOfLines={1} style={{ fontSize: 10.5, color: on ? c.primary : c.muted, fontWeight: '600' }}>{label}</Text>
     </Tap>
   );
 
   return (
-    <View style={{ flexDirection: 'row', direction: dir, backgroundColor: c.card, borderTopWidth: 1, borderColor: c.border, paddingBottom: insets.bottom }}>
-      {items.length <= 4 ? <Pill at={at} places={places} rtl={dir === 'rtl'} color={c.soft} /> : null}
+    <View style={{ flexDirection: 'row', direction: dir, backgroundColor: c.bg === '#000000' ? '#0d0d0d' : '#f9f9f9', borderTopWidth: 0.5, borderColor: c.border, paddingBottom: insets.bottom }}>
+      
       {/* up to five places share the width evenly; a longer custom bar scrolls sideways */}
       {items.length <= 4 ? (
         <View style={{ flex: items.length, flexDirection: 'row' }}>

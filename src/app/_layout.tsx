@@ -10,7 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { AppState, Platform, Pressable, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuthProvider, ProfileProvider, useAuth, useProfile } from '@/ctx/Auth';
 import { LangProvider, ThemeProvider, useLang, useTheme, useThemeCtl } from '@/ctx/Lang';
@@ -32,6 +32,7 @@ import { Loading } from '@/ui/kit';
 import { FloatingMic } from '@/ui/FloatingMic';
 import { NAV_CATALOG, NAV_DEFAULT, NavBar } from '@/ui/NavBar';
 import { CelebrationProvider, UndoProvider } from '@/ui/shared';
+import { Text } from '@/ui/text';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 installGlobalErrorLog();
@@ -94,7 +95,9 @@ function AppTabs() {
         return {
           title: titles[route.name] ?? t.appName,
           headerTitleAlign: 'center',
-          headerStyle: { backgroundColor: c.card },
+          headerStyle: { backgroundColor: c.bg },
+          // a large title under a slim bar, the way a well-made phone app opens each place
+          header: ({ options }) => <LargeHeader title={String(options.title ?? '')} back={inner} />,
           headerTintColor: c.text,
           headerShadowVisible: false,
           // the header is physical, so the back arrow moves to the reading-start side by hand
@@ -116,6 +119,26 @@ function AppTabs() {
       ))}
       {HIDDEN.map((name) => <Tabs.Screen key={name} name={name} options={{ href: null }} />)}
     </Tabs>
+  );
+}
+
+function LargeHeader({ title, back }: { title: string; back: boolean }) {
+  const c = useTheme();
+  const { dir, t } = useLang();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const rtl = dir === 'rtl';
+  return (
+    <View style={{ backgroundColor: c.bg, paddingTop: insets.top + (back ? 4 : 14), paddingHorizontal: 16, paddingBottom: 6, direction: dir }}>
+      {back ? (
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.navigate('/more'))} hitSlop={12} accessibilityRole="button" accessibilityLabel={t.c.back}
+          style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', paddingVertical: 6, gap: 2 }}>
+          <Ionicons name={rtl ? 'chevron-forward' : 'chevron-back'} size={24} color={c.primary} />
+          <Text style={{ color: c.primary, fontSize: 16 }}>{t.c.back}</Text>
+        </Pressable>
+      ) : null}
+      <Text numberOfLines={1} style={{ color: c.text, fontSize: 32, fontWeight: '700', letterSpacing: -0.3, textAlign: rtl ? 'right' : 'left', writingDirection: dir }}>{title}</Text>
+    </View>
   );
 }
 

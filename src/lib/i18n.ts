@@ -99,6 +99,7 @@ const ar = {
     exportGcal: 'تصدير لـ Google Calendar', reminderTitle: 'حان وقت عادتك', paused: 'موقوفة',
     tpl: { exercise: 'تمارين رياضية', reading: 'قراءة', water: 'شرب الماء', meditation: 'التأمل', journal: 'كتابة اليومية', sleep: 'النوم مبكراً', noPhone: 'عدم الهاتف بعد الاستيقاظ' },
   },
+  rings: { tasks: 'المهام', habits: 'العادات', focus: 'التركيز', min: 'د', more: 'خيارات' },
   moreMenu: {
     plan: 'خطّط يومك', wake: 'الصباح والتركيز', grow: 'التأمل والنمو', life: 'الحياة', app: 'التطبيق',
     planSub: 'حوّل هدفاً إلى مهام بالذكاء', reviewSub: 'نظرة على أسبوعك', matrixSub: 'المهم قبل العاجل', habitsSub: 'سلاسل يومية صغيرة',
@@ -513,6 +514,7 @@ const en: Translations = {
     exportGcal: 'Export to Google Calendar', reminderTitle: 'Time for your habit', paused: 'Paused',
     tpl: { exercise: 'Exercise', reading: 'Reading', water: 'Drink water', meditation: 'Meditation', journal: 'Write journal', sleep: 'Sleep early', noPhone: 'No phone after waking' },
   },
+  rings: { tasks: 'Tasks', habits: 'Habits', focus: 'Focus', min: 'min', more: 'Options' },
   moreMenu: {
     plan: 'Plan your day', wake: 'Mornings and focus', grow: 'Reflect and grow', life: 'Life', app: 'App',
     planSub: 'Turn a goal into tasks with AI', reviewSub: 'A look back at your week', matrixSub: 'Important before urgent', habitsSub: 'Small daily chains',

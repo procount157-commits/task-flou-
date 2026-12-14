@@ -6,7 +6,7 @@ import { useAuth } from '@/ctx/Auth';
 import { useLang, useTheme, useThemeCtl } from '@/ctx/Lang';
 import { kv } from '@/lib/db';
 import { NAV_CATALOG, NAV_DEFAULT } from '@/ui/NavBar';
-import { type IconName, ListGroup, ListRow, ShortcutGrid } from '@/ui/list';
+import { type IconName, ListGroup, ListRow } from '@/ui/list';
 import { Screen } from '@/ui/kit';
 
 type Item = { label: string; path: string; icon: IconName; sub?: string };
@@ -69,9 +69,7 @@ export default function More() {
 
   return (
     <Screen>
-      {/* the first shelf is a grid of shortcuts; the rest are plain lists */}
-      <ShortcutGrid items={groups[0].items.filter((x) => !inBar.has(x.path)).map((x) => ({ label: x.label, icon: x.icon, onPress: () => router.push(x.path as any) }))} />
-      {groups.slice(1).map((g) => {
+      {groups.map((g) => {
         const items = g.items.filter((x) => !inBar.has(x.path));
         return items.length ? <ListGroup key={g.title} title={g.title}>{items.map(go)}</ListGroup> : null;
       })}

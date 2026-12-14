@@ -25,13 +25,14 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
 }
 
 const light = {
-  bg: '#f6f7f9', card: '#ffffff', text: '#191c21', muted: '#8a909c', border: '#eceef2', primary: '#4772fa', onPrimary: '#ffffff',
-  danger: '#e03131', success: '#2f9e44', warn: '#f08c00', soft: '#edf2ff', track: '#e9ecef',
+  // the system palette of a well-made phone app: grouped grey page, white cards, one blue
+  bg: '#f2f2f7', card: '#ffffff', text: '#000000', muted: '#8e8e93', border: '#d1d1d6', primary: '#007aff', onPrimary: '#ffffff',
+  danger: '#ff3b30', success: '#34c759', warn: '#ff9500', soft: '#e9e9ee', track: '#e5e5ea',
 };
 const dark: typeof light = {
-  // near-black and neutral greys, no blue cast: colour is kept for what needs the eye
-  bg: '#0b0b0c', card: '#171718', text: '#f5f5f5', muted: '#a3a3a3', border: '#262628', primary: '#6b8cff', onPrimary: '#ffffff',
-  danger: '#f87171', success: '#3ddc84', warn: '#fbbf24', soft: '#242426', track: '#2a2a2c',
+  // true black, raised greys, and the bright system colours that read on it
+  bg: '#000000', card: '#1c1c1e', text: '#ffffff', muted: '#8e8e93', border: '#38383a', primary: '#0a84ff', onPrimary: '#ffffff',
+  danger: '#ff453a', success: '#30d158', warn: '#ff9f0a', soft: '#2c2c2e', track: '#2c2c2e',
 };
 export type Colors = typeof light;
 export const PALETTE = ['#4f46e5', '#16a34a', '#d97706', '#dc2626', '#0891b2', '#a855f7', '#ec4899', '#6b7280', '#84cc16', '#f97316', '#14b8a6', '#eab308', '#3b82f6'];
