@@ -205,7 +205,8 @@ const ar = {
     system: 'أنت مدرب حياة ذكي. حلل بيانات المستخدم التالية وأجب بالعربية بإيجاز وبتوصيات عملية محددة مبنية على الأرقام. اكتب نصاً عادياً فقط: بدون Markdown ولا نجوم ** ولا جداول ولا رموز HTML. لا تذكر أسماء الحقول الإنجليزية الموجودة في البيانات (مثل Goals أو Habits أو total)، بل صِفها بالعربية. المبالغ بالدرهم الإماراتي.',
   },
   settings: {
-    profile: 'البيانات الشخصية', ai: 'الذكاء الاصطناعي', aiHint: 'أي خدمة متوافقة مع OpenAI (مثل Groq المجاني). المفتاح يُحفظ على جهازك فقط.',
+    profile: 'البيانات الشخصية', ai: 'الذكاء الاصطناعي', aiHint: 'أي خدمة متوافقة مع OpenAI (مثل Groq المجاني). تُنقل الإعدادات إلى هواتفك المربوطة بنفس حساب Google.',
+    claude: 'Claude (من Anthropic)', claudeHint: 'الصق مفتاح API من console.anthropic.com. عند وجوده يستخدم التطبيق Claude أولاً في التخطيط واليوميات وتقسيم الأهداف وتفريغ الذهن، والخدمات الأخرى احتياط.', claudeKey: 'مفتاح Claude', claudeModel: 'نموذج Claude', claudeTest: 'اختبار Claude', claudeOk: 'Claude يعمل ✓', claudeFail: 'فشل الاتصال بـ Claude:',
     baseUrl: 'عنوان الخدمة', apiKey: 'مفتاح API', model: 'نموذج المحادثة', sttModel: 'نموذج تفريغ الصوت', saved: 'تم الحفظ',
     notifications: 'تفعيل الإشعارات', account: 'الحساب',
   },
@@ -626,7 +627,8 @@ const en: Translations = {
     system: "You are a smart life coach. Analyze the user's data below and answer in English, briefly, with specific practical advice grounded in the numbers. Write plain text only: no Markdown, no ** stars, no tables, no HTML. Never quote the raw field names from the data; describe them in plain words. Amounts are in UAE dirhams.",
   },
   settings: {
-    profile: 'Personal details', ai: 'Artificial intelligence', aiHint: 'Any OpenAI-compatible service (such as the free Groq tier). The key stays on your device.',
+    profile: 'Personal details', ai: 'Artificial intelligence', aiHint: 'Any OpenAI-compatible service (such as the free Groq tier). Settings travel to the phones linked to the same Google account.',
+    claude: 'Claude (by Anthropic)', claudeHint: 'Paste an API key from console.anthropic.com. With it, planning, journal, goal splitting and brain dump use Claude first; the other services are the fallback.', claudeKey: 'Claude key', claudeModel: 'Claude model', claudeTest: 'Test Claude', claudeOk: 'Claude works ✓', claudeFail: 'Could not reach Claude:',
     baseUrl: 'Service URL', apiKey: 'API key', model: 'Chat model', sttModel: 'Transcription model', saved: 'Saved',
     notifications: 'Enable notifications', account: 'Account',
   },

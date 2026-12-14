@@ -1,3 +1,4 @@
+import Anthropic from '@anthropic-ai/sdk';
 import { BreakdownSchema, SmartTaskSchema, cleanTitle, parseAI } from '@/core/schema';
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
@@ -42,6 +43,31 @@ async function chat(baseUrl: string, apiKey: string, model: string, messages: Ms
   return text;
 }
 
+// Claude through the official SDK. The key is the owner's own, typed into Settings on their own device,
+// so calling from the browser build is acceptable. System lines go to the top-level system field;
+// temperature is not sent because current Claude models reject sampling parameters.
+async function claudeChat(apiKey: string, model: string, messages: Msg[]) {
+  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 1 });
+  const system = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
+  const turns = messages.filter((m) => m.role !== 'system').map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }));
+  const res = await client.beta.messages.create({
+    model,
+    max_tokens: 16000,
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    output_config: { effort: 'medium' },
+    ...(system ? { system } : {}),
+    messages: turns.length ? turns : [{ role: 'user', content: system }],
+  } as any);
+  if (res.stop_reason === 'refusal') throw new Error('claude refused');
+  const text = res.content.map((b: any) => (b.type === 'text' ? b.text : '')).join('').trim();
+  if (!text) throw new Error('empty AI reply');
+  return text;
+}
+
+// Settings' test button: Claude alone, with no fallback, so a wrong key is reported as wrong.
+export const testClaude = (key: string, model: string) => claudeChat(key, model || AI_DEFAULTS.claudeModel, [{ role: 'user', content: 'Reply with one short Arabic word: ok' }]);
+
 type Route = { url: string; key: string; model: string };
 
 // Every distinct way to reach a model, in order: the saved service, the built-in one, then the fallbacks.
@@ -64,8 +90,16 @@ export async function InvokeLLM(input: Msg[] | string, temperature = 0.6): Promi
   const ai = await getAI();
   const messages: Msg[] = typeof input === 'string' ? [{ role: 'user', content: input }] : input;
   const all = [...routes(ai, 'main'), ...routes(ai, 'fallback')];
-  if (!all.length) throw new NoKeyError();
+  if (!all.length && !ai.claudeKey) throw new NoKeyError();
   let first: unknown;
+  if (ai.claudeKey) {
+    try {
+      return await claudeChat(ai.claudeKey, ai.claudeModel || AI_DEFAULTS.claudeModel, messages);
+    } catch (e) {
+      first = e;
+      logError('ai:claude', e);
+    }
+  }
   for (const r of all) {
     try {
       return await chat(r.url, r.key, r.model, messages, temperature);

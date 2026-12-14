@@ -17,4 +17,8 @@ export const AI_DEFAULTS = {
   fallbackUrl: 'https://openrouter.ai/api/v1',
   fallbackKey: process.env.EXPO_PUBLIC_OPENROUTER_KEY ?? '',
   fallbackModel: 'google/gemma-4-31b-it:free',
+  // Claude (Anthropic API). Empty until the owner pastes a key from console.anthropic.com in Settings;
+  // when set, every AI feature asks Claude first and the services above become the fallback.
+  claudeKey: '',
+  claudeModel: 'claude-opus-5-5',
 };

@@ -8,7 +8,7 @@ import { signOutGoogle, useCloud } from '@/lib/cloud';
 import { CalInfo, listWritableCalendars, syncAllTasks } from '@/lib/devicecal';
 import { NUDGE_DEFAULTS, NudgeSettings, refreshNudges } from '@/lib/nudges';
 import { speakNative } from '@/lib/phonelock';
-import { AISettings, getAI, setAI } from '@/lib/integrations';
+import { AISettings, getAI, setAI, testClaude } from '@/lib/integrations';
 import { ReminderTone, initNotifications, reminderTone, setReminderTone, syncReminders } from '@/lib/notify';
 import { playChime } from '@/ui/chimes';
 import { NoTelegramError, TG_DEFAULTS, TelegramSettings, detectChatId, getTelegram, sendTelegram, setTelegram } from '@/lib/telegram';
@@ -110,6 +110,21 @@ export default function ProfileSettings() {
           {field('free_time_hours', t.onb.freeHours, 'decimal-pad', t.sug.hours)}
           {error ? <Txt v="small" color={c.danger}>{error}</Txt> : null}
           <Btn title={t.c.save} onPress={save} />
+        </Card>
+      </Section>
+
+      <Section title={t.settings.claude}>
+        <Card>
+          <Txt v="small">{t.settings.claudeHint}</Txt>
+          {aiField('claudeKey', t.settings.claudeKey, true)}
+          {aiField('claudeModel', t.settings.claudeModel)}
+          <Btn title={t.c.save} onPress={async () => { if (ai) { await setAI(ai); notice(t.settings.saved); } }} />
+          <Btn kind="ghost" title={t.settings.claudeTest} onPress={async () => {
+            if (!ai) return;
+            await setAI(ai);
+            try { await testClaude(ai.claudeKey, ai.claudeModel); notice(t.settings.claudeOk); }
+            catch (e) { notice(`${t.settings.claudeFail} ${String((e as Error)?.message ?? e).slice(0, 120)}`); }
+          }} />
         </Card>
       </Section>
 
