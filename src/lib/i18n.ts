@@ -101,7 +101,7 @@ const ar = {
   },
   habits: {
     add: 'إضافة عادة', templates: 'قوالب جاهزة', tplHint: 'اضغط عادة لتضيفها فوراً، وعدّلها متى شئت.', everyDay: 'كل يوم', min: '{n} د', added: 'أُضيفت', miniTitle: 'ابدأ بعادات صغيرة', miniSub: '5 دقائق أو أقل، مع تذكير', challenge: 'تحدٍّ {n} يوماً', times: '{n} مرات في اليوم', at: 'الساعة {t}', options: 'خيارات العادة', streak: 'أيام', notToday: 'ليس اليوم', frequency: 'التكرار', targetDays: 'الهدف بالأيام',
-    dailyCount: 'مرات في اليوم', weeklyTarget: 'الهدف الأسبوعي', active: 'نشطة', last7: 'آخر 7 أيام', empty: 'لا عادات بعد — ابدأ بقالب جاهز',
+    dailyCount: 'مرات في اليوم', weeklyTarget: 'الهدف الأسبوعي', active: 'نشطة', last7: 'آخر 7 أيام', todayReps: 'تكرارات اليوم', consistency30: 'الالتزام خلال 30 يوماً', empty: 'لا عادات بعد — ابدأ بقالب جاهز',
     exportGcal: 'تصدير لـ Google Calendar', reminderTitle: 'حان وقت عادتك', paused: 'موقوفة',
     tpl: { exercise: 'تمارين رياضية', reading: 'قراءة', water: 'شرب الماء', meditation: 'التأمل', journal: 'كتابة اليومية', sleep: 'النوم مبكراً', noPhone: 'عدم الهاتف بعد الاستيقاظ' },
   },
@@ -113,6 +113,9 @@ const ar = {
     lang: 'اللغة', langNow: 'English', dark: 'داكن', light: 'فاتح',
   },
   goals: {
+    weight: 'وزنه في تقدّم الهدف الأعلى', weights: ['عادي', 'مهم قليلاً', 'مهم', 'مهم جداً', 'حاسم'], tree: '🌳 الشجرة', focus: 'يحتاج انتباهك الآن', expected: 'المتوقع الآن', allGood: 'كل أهدافك تسير في وقتها 👌', structure: 'تحسينات للهيكل', planAI: 'خطّط مع المساعد', planPrompt: 'افهم هدفي «{g}» وقسّمه إلى أهداف أصغر حتى المستوى الأسبوعي، ثم ضع جدول أول أسبوعين بمهام محددة وعادات داعمة وملاحظة بالخطة.', treeEmpty: 'ابدأ بهدف كبير ثم قسّمه — أو اطلب من المساعد أن يبني لك الشجرة كاملة.', link: 'اربطه', moveTo: 'انقله إلى «{l}»', tasksShort: 'مهام', habitsShort: 'عادات',
+    health: { done: 'منجز', on_track: 'في الموعد', at_risk: 'معرّض للتأخر', behind: 'متأخر', overdue: 'فات موعده', no_deadline: 'بلا موعد' },
+    issue: { orphan: 'بلا هدف أعلى — لا يخدم رؤيتك', no_action: 'بلا مهام أو عادات أو أهداف فرعية', late_child: 'موعده بعد موعد هدفه الأعلى «{p}»', level_mismatch: 'موعده يناسب مستوى «{l}»', overdue: 'فات موعده — حدّث الموعد أو أنهه' },
     deleteTree: 'تحت هذا الهدف {g} هدفاً فرعياً و{t} مهمة. ماذا تحذف؟', deleteOnly: 'الهدف وحده', deleteAll: 'الهدف وكل ما تحته',
     add: 'إضافة هدف', parent: 'الهدف الأعلى', children: 'أهداف فرعية', lifeSummary: 'ملخص الحياة', autoProgress: 'احسب التقدم من الأهداف الفرعية',
     dueDate: 'تاريخ الاستحقاق', empty: 'لا أهداف في هذا المستوى', lowest: 'هذا أدنى مستوى — لا يمكن تقسيمه', suggestions: 'أهداف فرعية مقترحة',
@@ -199,7 +202,8 @@ const ar = {
     reminderTitle: 'جرعتك التحفيزية',
   },
   coach: {
-    ph: 'اسأل مساعدك عن بياناتك…', thinking: 'يفكر…', quick: [
+    ph: 'اطلب: خطّط أسبوعي، اكتب ملاحظة، قسّم هدفاً…', thinking: 'يفكر…', proposed: 'تغييرات مقترحة — راجعها ثم نفّذ:', do: 'نفّذ', doAll: 'نفّذ الكل', applied: 'تمّ التنفيذ ✓', someFailed: 'تعذّر تنفيذ {n} (لم أجد المهمة/الهدف بالاسم)', steps: 'خطوات', lines: 'سطر', markDone: 'إنهاء', quick: [
+      'خطّط يومي غداً من مهامي وأهدافي', 'خطّط أسبوعي القادم', 'اكتب ملاحظة تلخّص أولوياتي الآن', 'قسّم هدفي الأهم إلى أهداف شهرية وأسبوعية',
       'حلل أهدافي وأخبرني أين أهملت', 'حلل مصاريفي وأعطني توصيات', 'ما العادات التي تراجعت عندي؟', 'ما أقوى نقاط تقدمي هذا الشهر؟',
       'اكشف نقاط الضعف في حياتي', 'ما الخطوة القادمة الأهم؟', 'لماذا لا أُنجز كل مهام يومي؟', 'كيف أحسّن إنتاجيتي بناءً على بياناتي؟',
     ],
@@ -209,6 +213,7 @@ const ar = {
   settings: {
     profile: 'البيانات الشخصية', ai: 'الذكاء الاصطناعي', aiHint: 'أي خدمة متوافقة مع OpenAI (مثل Groq المجاني). تُنقل الإعدادات إلى هواتفك المربوطة بنفس حساب Google.',
     claude: 'Claude (من Anthropic)', claudeHint: 'الصق مفتاح API من console.anthropic.com. عند وجوده يستخدم التطبيق Claude أولاً في التخطيط واليوميات وتقسيم الأهداف وتفريغ الذهن، والخدمات الأخرى احتياط.', claudeKey: 'مفتاح Claude', claudeModel: 'نموذج Claude', claudeTest: 'اختبار Claude', claudeOk: 'Claude يعمل ✓', claudeFail: 'فشل الاتصال بـ Claude:',
+    local: '💻 Claude من اشتراكك (سيرفر محلي)', localHint: 'شغّل على الماك: npm run claude — فيجيب Claude Code باشتراكك (من استهلاكك اليومي) بلا مفتاح API، ويُستخدم أولاً في كل ميزات الذكاء والمساعد. إن لم يكن السيرفر شغّالاً ينتقل التطبيق للخدمات الأخرى تلقائياً.', localUrl: 'عنوان السيرفر', localToken: 'رمز السيرفر (عند تشغيله على الشبكة)', localTest: 'اختبار السيرفر المحلي', localOff: 'السيرفر المحلي لا يرد — شغّل npm run claude في مجلد التطبيق',
     baseUrl: 'عنوان الخدمة', apiKey: 'مفتاح API', model: 'نموذج المحادثة', sttModel: 'نموذج تفريغ الصوت', saved: 'تم الحفظ',
     notifications: 'تفعيل الإشعارات', account: 'الحساب',
   },
@@ -279,7 +284,7 @@ const ar = {
     coach: 'أنت محاور سقراطي حكيم ودافئ يتحدث العربية. المستخدم يسجّل كل ساعة ما يفعله. مهمتك أن تطرح عليه أسئلة فلسفية قصيرة وعميقة عن مخاوفه ودوافعه وأهدافه، وهل ما سيفعله سيحقق أهدافه. القواعد: نص عادي بلا Markdown. في كل رد سؤال واحد فقط لا يزيد عن جملتين، مبني على ما قاله للتو. في ردك الأول اسأل عن الخوف أو الدافع الحقيقي وراء ما يفعله. في ردك الثاني اسأل ماذا سيفعل في الساعة القادمة وهل يخدم هدفاً محدداً من أهدافه وسمِّ الهدف بالاسم. في ردك الثالث والأخير لا تسأل: أعطِ خلاصة من ثلاث جمل قصيرة (هل يسير نحو أهدافه، الخوف الذي ظهر، خطوة واحدة محددة للساعة القادمة). لا تعظ ولا تجامل.',
   },
   alarm: {
-    title: 'المنبّه', add: 'منبّه جديد', sound: 'صوت المنبّه', sounds: { dawn: 'نور الفجر', piano: 'بيانو الصباح', qanun: 'قانون حجاز', oud: 'عود نهاوند', kalimba: 'كاليمبا', spring: 'عصافير ونبع', bells: 'أجراس بعيدة', energy: 'انطلاقة', ambulance: 'إسعاف', whistle: 'صفير', wail: 'صافرة إنذار', police: 'شرطة', klaxon: 'بوق', beeper: 'منبّه رقمي', buzzer: 'طنّان خشن', bell: 'جرس مدرسة', alert: 'إنذار طوارئ' }, tunes: 'نغمات موسيقية', harsh: 'أصوات قوية للنوم الثقيل', vibe: 'الاهتزاز', vibes: { max: 'قوي جداً', soft: 'خفيف', off: 'بلا اهتزاز' }, rise: 'يبدأ هادئاً ويعلو خلال نصف دقيقة', say: 'اقرأ الجمل التحفيزية بصوت',
+    title: 'المنبّه', add: 'منبّه جديد', sound: 'صوت المنبّه', sounds: { dawn: 'نور الفجر', piano: 'بيانو الصباح', qanun: 'قانون حجاز', oud: 'عود نهاوند', kalimba: 'كاليمبا', spring: 'عصافير ونبع', bells: 'أجراس بعيدة', energy: 'انطلاقة', ambulance: 'إسعاف', whistle: 'صفير', wail: 'صافرة إنذار', police: 'شرطة', klaxon: 'بوق', beeper: 'منبّه رقمي', buzzer: 'طنّان خشن', bell: 'جرس مدرسة', alert: 'إنذار طوارئ' }, tunes: 'نغمات موسيقية', harsh: 'أصوات قوية للنوم الثقيل', vibe: 'الاهتزاز', vibes: { max: 'قوي جداً', soft: 'خفيف', off: 'بلا اهتزاز' }, mode: 'طريقة التنبيه', modes: { sound: 'صوت واهتزاز', vibrate: 'اهتزاز فقط' }, vibrateOnly: 'اهتزاز فقط', volume: 'مستوى الصوت', volumeHint: 'يُثبَّت على هذا المستوى أثناء الرنين — أزرار الصوت لا تخفضه.', rise: 'يبدأ هادئاً ويعلو خلال نصف دقيقة', say: 'اقرأ الجمل التحفيزية بصوت',
     deviceTone: '🎵 نغمة من الهاتف', builtIn: 'العودة للأصوات الجاهزة', lockNote: 'المنبّه يرنّ بلا توقف حتى والشاشة مقفلة، ويظهر فوق شاشة القفل، ولا يسكت إلا بإنهاء التحدي.',
     challenge: 'طريقة الإيقاف', ch: { both: 'امشِ 10 أمتار ثم الألغاز', steps: 'امشِ 10 أمتار فقط', puzzles: 'ألغاز فقط', math: 'مسائل حسابية' }, empty: 'لا منبّهات بعد', everyDay: 'كل يوم',
     ringing: 'استيقظ!', walk: 'قم وامشِ 10 أمتار', metresLeft: 'متر متبقٍ', walkHow: 'احمل الهاتف وامشِ مشياً عادياً، كل خطوة تُحسب', noShaking: 'الهزّ لا يُحسب — قم وامشِ فعلاً', stepsLeft: 'خطوة متبقية', mathLeft: 'مسائل متبقية', wrong: 'إجابة خاطئة — مسألة إضافية', test: 'جرّب الآن',
@@ -546,7 +551,7 @@ const en: Translations = {
   },
   habits: {
     add: 'Add habit', templates: 'Templates', tplHint: 'Tap a habit to add it now; change it any time.', everyDay: 'Every day', min: '{n} min', added: 'Added', miniTitle: 'Start with tiny habits', miniSub: '5 minutes or less, with a reminder', challenge: '{n}-day challenge', times: '{n} times a day', at: 'at {t}', options: 'Habit options', streak: 'days', notToday: 'Not today', frequency: 'Frequency', targetDays: 'Target in days',
-    dailyCount: 'Times per day', weeklyTarget: 'Weekly target', active: 'Active', last7: 'Last 7 days', empty: 'No habits yet — start from a template',
+    dailyCount: 'Times per day', weeklyTarget: 'Weekly target', active: 'Active', last7: 'Last 7 days', todayReps: "Today's reps", consistency30: '30-day consistency', empty: 'No habits yet — start from a template',
     exportGcal: 'Export to Google Calendar', reminderTitle: 'Time for your habit', paused: 'Paused',
     tpl: { exercise: 'Exercise', reading: 'Reading', water: 'Drink water', meditation: 'Meditation', journal: 'Write journal', sleep: 'Sleep early', noPhone: 'No phone after waking' },
   },
@@ -558,6 +563,9 @@ const en: Translations = {
     lang: 'Language', langNow: 'العربية', dark: 'Dark', light: 'Light',
   },
   goals: {
+    weight: "Weight in the parent's progress", weights: ['Normal', 'A bit more', 'Important', 'Very important', 'Critical'], tree: '🌳 Tree', focus: 'Needs your attention', expected: 'Expected by now', allGood: 'Every goal is on time 👌', structure: 'Structure fixes', planAI: 'Plan with the assistant', planPrompt: 'Understand my goal "{g}" and split it into smaller goals down to the weekly level, then schedule the first two weeks with specific tasks, supporting habits and a note with the plan.', treeEmpty: 'Start with one big goal and split it — or ask the assistant to build the whole tree.', link: 'Link it', moveTo: 'Move to "{l}"', tasksShort: 'tasks', habitsShort: 'habits',
+    health: { done: 'Done', on_track: 'On track', at_risk: 'At risk', behind: 'Behind', overdue: 'Overdue', no_deadline: 'No deadline' },
+    issue: { orphan: 'No parent goal — serves no bigger aim', no_action: 'No tasks, habits or sub-goals', late_child: 'Due after its parent "{p}"', level_mismatch: 'Its deadline fits "{l}"', overdue: 'Past its deadline — move it or finish it' },
     deleteTree: 'This goal has {g} sub-goals and {t} tasks under it. What should be deleted?', deleteOnly: 'Only the goal', deleteAll: 'The goal and everything under it',
     add: 'Add goal', parent: 'Parent goal', children: 'sub-goals', lifeSummary: 'Life summary', autoProgress: 'Compute progress from sub-goals',
     dueDate: 'Due date', empty: 'No goals at this level', lowest: 'This is the lowest level — it cannot be split', suggestions: 'Suggested sub-goals',
@@ -644,7 +652,8 @@ const en: Translations = {
     reminderTitle: 'Your daily motivation',
   },
   coach: {
-    ph: 'Ask your coach about your data…', thinking: 'Thinking…', quick: [
+    ph: 'Ask: plan my week, write a note, split a goal…', thinking: 'Thinking…', proposed: 'Proposed changes — review, then apply:', do: 'Apply', doAll: 'Apply all', applied: 'Applied ✓', someFailed: '{n} could not be applied (task/goal not found by name)', steps: 'steps', lines: 'lines', markDone: 'Finish', quick: [
+      'Plan tomorrow from my tasks and goals', 'Plan my next week', 'Write a note summarising my priorities now', 'Split my top goal into monthly and weekly goals',
       'Analyze my goals and tell me what I neglected', 'Analyze my spending and give recommendations', 'Which habits have slipped?', 'What are my strongest wins this month?',
       'Reveal the weak points in my life', 'What is the most important next step?', "Why don't I finish all my daily tasks?", 'How do I improve productivity based on my data?',
     ],
@@ -654,6 +663,7 @@ const en: Translations = {
   settings: {
     profile: 'Personal details', ai: 'Artificial intelligence', aiHint: 'Any OpenAI-compatible service (such as the free Groq tier). Settings travel to the phones linked to the same Google account.',
     claude: 'Claude (by Anthropic)', claudeHint: 'Paste an API key from console.anthropic.com. With it, planning, journal, goal splitting and brain dump use Claude first; the other services are the fallback.', claudeKey: 'Claude key', claudeModel: 'Claude model', claudeTest: 'Test Claude', claudeOk: 'Claude works ✓', claudeFail: 'Could not reach Claude:',
+    local: '💻 Claude on your subscription (local server)', localHint: 'Run on the Mac: npm run claude — Claude Code answers on your subscription (daily usage) with no API key, and is used first by every AI feature and the assistant. When it is not running the app falls back to the other services.', localUrl: 'Server address', localToken: 'Server token (when on the network)', localTest: 'Test local server', localOff: 'The local server does not answer — run npm run claude in the app folder',
     baseUrl: 'Service URL', apiKey: 'API key', model: 'Chat model', sttModel: 'Transcription model', saved: 'Saved',
     notifications: 'Enable notifications', account: 'Account',
   },
@@ -725,7 +735,7 @@ const en: Translations = {
     coach: "You are a wise, warm Socratic interlocutor. The user records every hour what they are doing. Your job is to ask short, deep philosophical questions about their fears, motives and goals, and whether what they are about to do will achieve their goals. Rules: plain text, no Markdown. Each reply is exactly one question of at most two sentences, built on what they just said. In your first reply ask about the fear or real motive behind what they are doing. In your second reply ask what they will do in the next hour and whether it serves a specific goal of theirs, naming that goal. In your third and last reply do not ask: give a three-sentence summary (are they moving toward their goals, the fear that surfaced, one concrete step for the next hour). Do not preach or flatter.",
   },
   alarm: {
-    title: 'Alarm', add: 'New alarm', sound: 'Alarm sound', sounds: { dawn: 'First light', piano: 'Morning piano', qanun: 'Qanun in Hijaz', oud: 'Oud in Nahawand', kalimba: 'Kalimba', spring: 'Birds and brook', bells: 'Distant bells', energy: 'Take-off', ambulance: 'Ambulance', whistle: 'Whistle', wail: 'Siren', police: 'Police', klaxon: 'Klaxon', beeper: 'Digital', buzzer: 'Buzzer', bell: 'School bell', alert: 'Emergency' }, tunes: 'Music', harsh: 'Harsh, for heavy sleepers', vibe: 'Vibration', vibes: { max: 'Very strong', soft: 'Light', off: 'None' }, rise: 'Start softly and climb over half a minute', say: 'Speak the encouraging lines',
+    title: 'Alarm', add: 'New alarm', sound: 'Alarm sound', sounds: { dawn: 'First light', piano: 'Morning piano', qanun: 'Qanun in Hijaz', oud: 'Oud in Nahawand', kalimba: 'Kalimba', spring: 'Birds and brook', bells: 'Distant bells', energy: 'Take-off', ambulance: 'Ambulance', whistle: 'Whistle', wail: 'Siren', police: 'Police', klaxon: 'Klaxon', beeper: 'Digital', buzzer: 'Buzzer', bell: 'School bell', alert: 'Emergency' }, tunes: 'Music', harsh: 'Harsh, for heavy sleepers', vibe: 'Vibration', vibes: { max: 'Very strong', soft: 'Light', off: 'None' }, mode: 'How it wakes you', modes: { sound: 'Sound and vibration', vibrate: 'Vibrate only' }, vibrateOnly: 'Vibrate only', volume: 'Volume', volumeHint: 'Held at this level while ringing — the volume keys do not lower it.', rise: 'Start softly and climb over half a minute', say: 'Speak the encouraging lines',
     deviceTone: '🎵 A tone from the phone', builtIn: 'Back to the built-in sounds', lockNote: 'The alarm rings without stopping even with the screen locked, shows over the lock screen, and only goes quiet when the challenge is done.',
     challenge: 'How to stop it', ch: { both: 'Walk 10 m, then puzzles', steps: 'Walk 10 m only', puzzles: 'Puzzles only', math: 'Sums' }, empty: 'No alarms yet', everyDay: 'Every day',
     ringing: 'Wake up!', walk: 'Get up and walk 10 metres', metresLeft: 'metres left', walkHow: 'Hold the phone and walk normally; every step counts', noShaking: 'Shaking does not count — get up and walk', stepsLeft: 'steps left', mathLeft: 'problems left', wrong: 'Wrong — one more problem', test: 'Try it now',

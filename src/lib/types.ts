@@ -44,6 +44,8 @@ export interface Goal extends Base, RewardFields {
   // when set, progress is the average of the child goals instead of the manual number
   auto_progress?: boolean;
   priority?: Priority;
+  // how much this goal counts toward its parent's progress (1–5, default 1)
+  weight?: number;
   due_date?: string;
   description?: string;
   color?: string;
@@ -381,7 +383,7 @@ export interface ActivityLog extends Base {
 export type AlarmTune = 'dawn' | 'piano' | 'qanun' | 'oud' | 'kalimba' | 'spring' | 'bells' | 'energy';
 export type AlarmSound = AlarmTune | 'ambulance' | 'whistle' | 'wail' | 'police' | 'klaxon' | 'beeper' | 'buzzer' | 'bell' | 'alert';
 // `tone`, when set, is a ringtone picked from the phone and replaces the built-in `sound`
-export type Alarm = { id: string; time: string; days: number[]; sound: AlarmSound; tone?: { uri: string; title: string }; challenge: AlarmChallenge; puzzles?: PuzzleKind[]; rounds?: number; level?: Level; vibe?: 'max' | 'soft' | 'off'; rise?: boolean; say?: boolean; enabled: boolean; label?: string };
+export type Alarm = { id: string; time: string; days: number[]; sound: AlarmSound; tone?: { uri: string; title: string }; challenge: AlarmChallenge; puzzles?: PuzzleKind[]; rounds?: number; level?: Level; vibe?: 'max' | 'soft' | 'off'; vibrateOnly?: boolean; volume?: number; rise?: boolean; say?: boolean; enabled: boolean; label?: string };
 
 export interface EntityMap {
   ActivityLog: ActivityLog;

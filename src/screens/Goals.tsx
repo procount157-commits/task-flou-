@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
 
 import { GoalForm } from './forms';
+import { GoalTree } from './GoalTree';
 import { useAI } from './taskparts';
 import { useLang, useTheme } from '@/ctx/Lang';
 import { isDate, today } from '@/lib/dates';
@@ -24,7 +25,9 @@ export default function Goals() {
   const { t, lang } = useLang();
   const router = useRouter();
   const params = useLocalSearchParams<{ level?: string }>();
-  const level = (LEVELS.includes(params.level as GoalLevel) ? params.level : 'life') as GoalLevel;
+  // the tree is the default view; a level tab still lists one level as before
+  const isTree = !LEVELS.includes(params.level as GoalLevel);
+  const level = (isTree ? 'life' : params.level) as GoalLevel;
   const goals = useEntity('Goal');
   // progress counts linked tasks, so finishing one redraws the bars
   useEntity('DailyTask');
@@ -32,7 +35,7 @@ export default function Goals() {
   const celebrate = useCelebrate();
   const ai = useAI();
   const [form, setForm] = useState<Partial<Goal> | null>(null);
-  const [formLevel, setFormLevel] = useState<GoalLevel>(level);
+  const [formLevel, setFormLevel] = useState<GoalLevel | undefined>(level);
   const [busy, setBusy] = useState<string | null>(null);
   const [proposal, setProposal] = useState<{ parent: Goal; items: { title: string; on: boolean }[] } | null>(null);
   const [summary, setSummary] = useState(false);
@@ -41,7 +44,7 @@ export default function Goals() {
   const down = childLevel(level);
   const list = goals.items.filter((g) => g.level === level);
 
-  const openForm = (lvl: GoalLevel, initial: Partial<Goal>) => {
+  const openForm = (lvl: GoalLevel | undefined, initial: Partial<Goal>) => {
     setFormLevel(lvl);
     setForm(initial);
   };
@@ -128,13 +131,13 @@ export default function Goals() {
 
   return (
     <Screen>
-      <Tabs options={LEVELS.map((l) => ({ value: l, label: t.level[l] }))} value={level} onChange={(l) => router.replace(`/goals/${l}` as any)} />
+      <Tabs options={[{ value: 'tree', label: t.goals.tree }, ...LEVELS.map((l) => ({ value: l, label: t.level[l] }))]} value={isTree ? 'tree' : level} onChange={(l) => router.replace(`/goals/${l}` as any)} />
       <Row>
-        <Btn title={`+ ${t.goals.add}`} onPress={() => openForm(level, {})} style={{ flex: 1 }} />
+        <Btn title={`+ ${t.goals.add}`} onPress={() => openForm(isTree ? undefined : level, {})} style={{ flex: 1 }} />
         <MoreBtn label={t.goals.more} onPress={() => setMenu('page')} />
       </Row>
 
-      {goals.loading ? <Loading /> : !list.length ? (
+      {isTree ? (goals.loading ? <Loading /> : <GoalTree onAdd={openForm} onEdit={(g) => openForm(g.level, g)} />) : goals.loading ? <Loading /> : !list.length ? (
         <View style={{ alignItems: 'center', paddingVertical: 36, paddingHorizontal: 18, gap: 10 }}>
           <Tile icon="flag" size={64} />
           <Txt v="sub" center style={{ marginTop: 6 }}>{t.goals.emptyLead}</Txt>

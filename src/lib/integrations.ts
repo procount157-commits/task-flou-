@@ -65,6 +65,31 @@ async function claudeChat(apiKey: string, model: string, messages: Msg[]) {
   return text;
 }
 
+// The local bridge: the Claude subscription through `claude -p` on the owner's Mac. Its health is checked
+// once a minute so a closed bridge costs one quick failed request, not a slow timeout on every call.
+let localSeen: { url: string; ok: boolean; at: number } | null = null;
+const localHeaders = (token: string) => ({ 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) });
+export async function localAlive(url: string, token = '', force = false): Promise<boolean> {
+  if (!url) return false;
+  if (!force && localSeen && localSeen.url === url && Date.now() - localSeen.at < 60_000) return localSeen.ok;
+  let ok = false;
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 1500);
+    const res = await fetch(`${url.replace(/\/$/, '')}/health`, { headers: localHeaders(token), signal: ctl.signal });
+    clearTimeout(timer);
+    ok = res.ok && (await res.json()).service === 'hayati-claude';
+  } catch {}
+  localSeen = { url, ok, at: Date.now() };
+  return ok;
+}
+export async function localChat(url: string, token: string, model: string, messages: Msg[]): Promise<string> {
+  const res = await fetch(`${url.replace(/\/$/, '')}/chat`, { method: 'POST', headers: localHeaders(token), body: JSON.stringify({ messages, model: model || undefined }) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(String(data.error ?? res.status));
+  return String(data.text ?? '').trim();
+}
+
 // Settings' test button: Claude alone, with no fallback, so a wrong key is reported as wrong.
 export const testClaude = (key: string, model: string) => claudeChat(key, model || AI_DEFAULTS.claudeModel, [{ role: 'user', content: 'Reply with one short Arabic word: ok' }]);
 
@@ -90,8 +115,17 @@ export async function InvokeLLM(input: Msg[] | string, temperature = 0.6): Promi
   const ai = await getAI();
   const messages: Msg[] = typeof input === 'string' ? [{ role: 'user', content: input }] : input;
   const all = [...routes(ai, 'main'), ...routes(ai, 'fallback')];
-  if (!all.length && !ai.claudeKey) throw new NoKeyError();
+  const local = await localAlive(ai.localUrl, ai.localToken);
+  if (!all.length && !ai.claudeKey && !local) throw new NoKeyError();
   let first: unknown;
+  if (local) {
+    try {
+      return await localChat(ai.localUrl, ai.localToken, ai.localModel, messages);
+    } catch (e) {
+      first = e;
+      logError('ai:local', e);
+    }
+  }
   if (ai.claudeKey) {
     try {
       return await claudeChat(ai.claudeKey, ai.claudeModel || AI_DEFAULTS.claudeModel, messages);

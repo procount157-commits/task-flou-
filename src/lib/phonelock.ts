@@ -132,7 +132,7 @@ export const openHealth = (what: HealthPage) => safe((m) => m.openHealth?.(what)
 export const alarmWalking = (on: boolean) => safe((m) => m.alarmWalking?.(on), undefined);
 // what the service reads when an alarm goes off: its vibration, its climb, its lines
 const sendOptions = (m: PhoneLockNative, alarms: Alarm[]) =>
-  m.setAlarmOptions?.(JSON.stringify(Object.fromEntries(alarms.map((a) => [a.id, { vibe: a.vibe ?? 'max', rise: !!a.rise, say: !!a.say, lines: wakeLines() }]))));
+  m.setAlarmOptions?.(JSON.stringify(Object.fromEntries(alarms.map((a) => [a.id, { vibe: a.vibrateOnly && a.vibe === 'off' ? 'max' : a.vibe ?? 'max', silent: !!a.vibrateOnly, volume: Math.min(100, Math.max(5, a.volume ?? 100)), rise: !!a.rise, say: !!a.say, lines: wakeLines() }]))));
 export const duckAlarm = (on: boolean) => safe((m) => m.duckAlarm?.(on), undefined);
 
 /* ───────── ringing alarm ───────── */

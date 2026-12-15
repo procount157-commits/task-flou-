@@ -57,7 +57,11 @@ class AlarmService : Service() {
     } else {
       startForeground(NOTIFICATION_ID, notification)
     }
-    play(sound)
+    // "vibrate only": no sound at all, the motor alone (never silent and still)
+    if (options.optBoolean("silent", false)) {
+      stopPlayer()
+      handler.removeCallbacks(loud)
+    } else play(sound)
     shake()
     handler.removeCallbacks(speak)
     if (options.optBoolean("say", false)) handler.postDelayed(speak, 6000)
@@ -71,14 +75,16 @@ class AlarmService : Service() {
       Uri.parse("android.resource://$packageName/raw/$sound")
     }
 
-  // full alarm volume: an alarm nobody hears is no alarm. Put back every two seconds, so the volume
-  // keys are not a way out of the puzzles.
+  // the alarm stream held at the level chosen for this alarm (full by default). Put back every two seconds,
+  // so the volume keys are not a way out of the puzzles.
   private val loud = object : Runnable {
     override fun run() {
       try {
         val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-        if (audio.getStreamVolume(AudioManager.STREAM_ALARM) < max) audio.setStreamVolume(AudioManager.STREAM_ALARM, max, 0)
+        val pct = options.optInt("volume", 100).coerceIn(5, 100)
+        val target = Math.max(1, Math.round(max * pct / 100f))
+        if (audio.getStreamVolume(AudioManager.STREAM_ALARM) != target) audio.setStreamVolume(AudioManager.STREAM_ALARM, target, 0)
       } catch (e: Exception) {
       }
       level()
@@ -156,7 +162,7 @@ class AlarmService : Service() {
    * buzz is slept through, an uneven one is not. Quieter while the challenge is being worked on.
    */
   private fun shake() {
-    val how = options.optString("vibe", "max")
+    val how = options.optString("vibe", "max").let { if (it == "off" && options.optBoolean("silent", false)) "max" else it }
     @Suppress("DEPRECATION")
     val motor = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
     try {

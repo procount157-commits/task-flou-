@@ -22,6 +22,15 @@ EXPO_PUBLIC_GROQ_KEY=...
 EXPO_PUBLIC_OPENROUTER_KEY=...
 ```
 
+## Claude on your subscription (local server)
+
+`npm run claude` starts `server/claude-local.mjs` on `http://127.0.0.1:4317`. Every AI feature of the web app
+(and the assistant, which can create goals, tasks, habits and pages after approval) asks it first; it answers
+through the Claude Code CLI (`claude -p`), so it uses the Claude subscription's usage instead of an API key.
+When it is not running the app falls back to the other services. The CLI must be logged in (`claude`, then `/login`).
+To reach it from the phone on the same Wi-Fi: `HOST=0.0.0.0 TOKEN=some-secret npm run claude`, then put
+`http://<mac-ip>:4317` and the token in Settings.
+
 ## Layout
 
 - `src/app` — routes (Expo Router drawer); each file re-exports a screen

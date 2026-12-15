@@ -2,6 +2,7 @@ import { addDays, today, weekday } from './dates';
 import { db, kv, peek } from './db';
 import type { DailyTask, Goal, GoalLevel, Habit, HabitLog, Priority } from './types';
 import { habitScheduled, logDone, pct } from '@/core/habits';
+import { rollup } from '@/core/goaltree';
 export { habitScheduled, logDone, pct };
 
 export const LEVELS: GoalLevel[] = ['life', 'ten_years', 'three_years', 'one_year', 'three_months', 'one_month', 'one_week'];
@@ -64,20 +65,11 @@ export function calcStreak(h: Habit, logs: HabitLog[], upto = today()) {
   return streak;
 }
 
-// How far a goal is: a measured goal by its number; otherwise its sub-goals and the tasks linked to it
-// (finished out of all), so ticking a task moves the goal and every goal above it.
+// How far a goal is: the weighted roll-up of its sub-goals, linked tasks and linked habits (src/core/goaltree.ts),
+// so ticking a task or keeping a habit moves the goal and every goal above it.
 export function goalProgress(g: Goal, all: Goal[], depth = 0): number {
-  if (g.status === 'completed') return 100;
-  if (g.target_value && g.target_value > 0) return clamp(((g.current_value ?? 0) / g.target_value) * 100);
-  const kids = all.filter((x) => x.parent_id === g.id && x.status !== 'cancelled');
-  const linked = peek('DailyTask').filter((x) => x.goal_id === g.id && !x.parent_id);
-  const parts: number[] = [];
-  if (kids.length && depth < 8 && (g.auto_progress || linked.length)) parts.push(...kids.map((k) => goalProgress(k, all, depth + 1)));
-  if (linked.length) parts.push((linked.filter((x) => x.completed).length / linked.length) * 100);
-  if (parts.length) return clamp(parts.reduce((a, b) => a + b, 0) / parts.length);
-  return clamp(g.progress ?? 0);
+  return rollup(g, { goals: all, tasks: peek('DailyTask'), habits: peek('Habit'), logs: peek('HabitLog'), today: today() }, depth);
 }
-const clamp = (n: number) => Math.min(100, Math.max(0, Math.round(n)));
 
 // The last day anything moved on a goal or below it: its number, a finished task, an edit.
 export function lastMoved(g: Goal, all: Goal[]): string {

@@ -182,7 +182,12 @@ export async function scheduleAlarms(alarms: Alarm[], title: string): Promise<bo
     return true;
   }
   if (Platform.OS === 'android')
-    for (const sound of new Set(alarms.map((a) => a.sound)))
+    if (alarms.some((a) => a.vibrateOnly))
+      await Notifications.setNotificationChannelAsync('alarm-vibrate', {
+        name: 'Alarm (vibrate only)', importance: Notifications.AndroidImportance.MAX, sound: null, bypassDnd: true,
+        vibrationPattern: [0, 1200, 300, 1200, 300, 1200], lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+      });
+    for (const sound of new Set(alarms.filter((a) => !a.vibrateOnly).map((a) => a.sound)))
       await Notifications.setNotificationChannelAsync(`alarm-${sound}`, {
         name: `Alarm (${sound})`, importance: Notifications.AndroidImportance.MAX, sound: alarmFile(sound), bypassDnd: true,
         vibrationPattern: [0, 800, 400, 800, 400, 800], lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
@@ -202,8 +207,8 @@ export async function scheduleAlarms(alarms: Alarm[], title: string): Promise<bo
         if (when.getTime() <= now) continue;
         await Notifications.scheduleNotificationAsync({
           identifier: id,
-          content: { title: `⏰ ${title}`, body: `${a.time}${a.label ? ' · ' + a.label : ''}`, sound: alarmFile(a.sound), sticky: true, autoDismiss: false, priority: Notifications.AndroidNotificationPriority.MAX, data: { url: `/alarm?ring=${a.id}` } },
-          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when, channelId: `alarm-${a.sound}` },
+          content: { title: `⏰ ${title}`, body: `${a.time}${a.label ? ' · ' + a.label : ''}`, sound: a.vibrateOnly ? false : alarmFile(a.sound), sticky: true, autoDismiss: false, priority: Notifications.AndroidNotificationPriority.MAX, data: { url: `/alarm?ring=${a.id}` } },
+          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when, channelId: a.vibrateOnly ? 'alarm-vibrate' : `alarm-${a.sound}` },
         }).catch((e) => logError('schedule', e));
       }
     }

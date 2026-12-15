@@ -21,4 +21,9 @@ export const AI_DEFAULTS = {
   // when set, every AI feature asks Claude first and the services above become the fallback.
   claudeKey: '',
   claudeModel: 'claude-opus-5-5',
+  // The local bridge (server/claude-local.mjs) on this Mac: answers with the Claude Code CLI, so it is
+  // billed to the Claude subscription's usage, not to an API key. Tried before everything else when it answers.
+  localUrl: 'http://127.0.0.1:4317',
+  localToken: '',
+  localModel: 'sonnet',
 };

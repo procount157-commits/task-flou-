@@ -8,7 +8,7 @@ import { signOutGoogle, useCloud } from '@/lib/cloud';
 import { CalInfo, listWritableCalendars, syncAllTasks } from '@/lib/devicecal';
 import { NUDGE_DEFAULTS, NudgeSettings, refreshNudges } from '@/lib/nudges';
 import { speakNative } from '@/lib/phonelock';
-import { AISettings, getAI, setAI, testClaude } from '@/lib/integrations';
+import { AISettings, getAI, localAlive, localChat, setAI, testClaude } from '@/lib/integrations';
 import { ReminderTone, initNotifications, reminderTone, setReminderTone, syncReminders } from '@/lib/notify';
 import { playChime } from '@/ui/chimes';
 import { NoTelegramError, TG_DEFAULTS, TelegramSettings, detectChatId, getTelegram, sendTelegram, setTelegram } from '@/lib/telegram';
@@ -110,6 +110,22 @@ export default function ProfileSettings() {
           {field('free_time_hours', t.onb.freeHours, 'decimal-pad', t.sug.hours)}
           {error ? <Txt v="small" color={c.danger}>{error}</Txt> : null}
           <Btn title={t.c.save} onPress={save} />
+        </Card>
+      </Section>
+
+      <Section title={t.settings.local}>
+        <Card>
+          <Txt v="small">{t.settings.localHint}</Txt>
+          {aiField('localUrl', t.settings.localUrl)}
+          {aiField('localModel', t.settings.claudeModel)}
+          {aiField('localToken', t.settings.localToken, true)}
+          <Btn title={t.settings.localTest} onPress={async () => {
+            if (!ai) return;
+            await setAI(ai);
+            if (!(await localAlive(ai.localUrl, ai.localToken, true))) return notice(t.settings.localOff);
+            try { await localChat(ai.localUrl, ai.localToken, ai.localModel, [{ role: 'user', content: 'Reply with one short Arabic word: ok' }]); notice(t.settings.claudeOk); }
+            catch (e) { notice(`${t.settings.claudeFail} ${String((e as Error)?.message ?? e).slice(0, 160)}`); }
+          }} />
         </Card>
       </Section>
 

@@ -14,7 +14,7 @@ import { HABIT_SHELVES, HabitIdea, ideaIcon, ideaName } from '@/lib/habitLibrary
 import { AddMark, IconName, ListGroup, ListRow, MoreBtn, Tile } from '@/ui/list';
 import { useCelebrate } from '@/ui/shared';
 import { BarChart, ProgressStrip } from '@/ui/charts';
-import { daySeries } from '@/lib/stats';
+import { commitment, daySeries } from '@/lib/stats';
 
 export default function Habits() {
   const c = useTheme();
@@ -142,6 +142,27 @@ export default function Habits() {
                     </View>
                     <MoreBtn label={t.habits.options} onPress={() => setMenu(h)} />
                   </Row>
+                  {scheduled && need > 1 ? (
+                    <View style={{ gap: 3 }}>
+                      <Row gap={6}>
+                        <Txt v="small" style={{ flex: 1 }}>{t.habits.todayReps}</Txt>
+                        <Txt v="small" style={{ fontWeight: '600' }}>{Math.min(log?.count ?? (done ? need : 0), need)}/{need}</Txt>
+                      </Row>
+                      <Progress value={pct(Math.min(log?.count ?? (done ? need : 0), need), need)} color={done ? c.success : h.color ?? c.primary} />
+                    </View>
+                  ) : null}
+                  {(() => {
+                    const rate = commitment(h, logs.items, 30);
+                    return (
+                      <View style={{ gap: 3 }}>
+                        <Row gap={6}>
+                          <Txt v="small" style={{ flex: 1 }}>{t.habits.consistency30}</Txt>
+                          <Txt v="small" style={{ fontWeight: '600' }} color={rate >= 80 ? c.success : rate >= 50 ? c.warn : c.danger}>{rate}%</Txt>
+                        </Row>
+                        <Progress value={rate} height={6} color={rate >= 80 ? c.success : rate >= 50 ? c.warn : c.danger} />
+                      </View>
+                    );
+                  })()}
                   {h.target_days ? (
                     <View style={{ gap: 3 }}>
                       <Progress value={pct(Math.min(streak, h.target_days), h.target_days)} color={h.color} />

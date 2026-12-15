@@ -53,6 +53,7 @@
   "scripts": {
     "test": "node --no-warnings --import ./tests/register.mjs --test tests/*.test.ts",
     "start": "expo start",
+    "claude": "node server/claude-local.mjs",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",
     "ios": "expo start --ios",

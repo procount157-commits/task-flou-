@@ -3,7 +3,8 @@ import React from 'react';
 import { useLang } from '@/ctx/Lang';
 import { today } from '@/lib/dates';
 import { useEntity } from '@/lib/db';
-import { grantReward, LEVELS, parentLevel } from '@/lib/logic';
+import { grantReward } from '@/lib/logic';
+import { levelForDue, parentChoices } from '@/core/goaltree';
 import type { DailyTask, Goal, GoalLevel, Habit } from '@/lib/types';
 import { Field, FormModal } from '@/ui/Form';
 import { opts } from '@/ui/kit';
@@ -77,32 +78,35 @@ export function GoalForm({ visible, onClose, initial, level }: FormProps<Goal> &
   const goals = useEntity('Goal');
   const celebrate = useCelebrate();
   const lvl = level ?? initial?.level;
-  const up = lvl && parentLevel(lvl);
-  const parents = goals.items.filter((g) => (lvl ? g.level === up : true) && g.id !== initial?.id);
+  // any goal above can be the parent; nearest levels first
+  const parents = lvl ? parentChoices(lvl, goals.items, initial?.id) : goals.items.filter((g) => g.id !== initial?.id && g.level !== 'one_week');
   const fields: Field[] = [
     { key: 'title', label: t.c.title, required: true, suggestions: t.sug.goals },
     { key: 'description', label: t.c.description, type: 'multiline', voice: true },
     ...(lvl ? [] : [{ key: 'level', label: t.goals.level, type: 'select' as const, options: opts(t.level), required: true }]),
-    ...(parents.length ? [{ key: 'parent_id', label: t.goals.parent, type: 'select' as const, optional: true, options: parents.map((g) => ({ value: g.id, label: lvl ? g.title : `${g.title} · ${t.level[g.level]}` })) }] : []),
+    ...(parents.length ? [{ key: 'parent_id', label: t.goals.parent, type: 'select' as const, optional: true, options: parents.map((g) => ({ value: g.id, label: `${g.title} · ${t.level[g.level]}` })) }] : []),
+    { key: 'weight', label: t.goals.weight, type: 'select', options: ['1', '2', '3', '4', '5'].map((v) => ({ value: v, label: t.goals.weights[Number(v) - 1] })) },
     { key: 'status', label: t.c.status, type: 'select', options: opts(t.goalStatus) },
     { key: 'priority', label: t.c.priority, type: 'select', options: opts(t.prio) },
     { key: 'progress', label: `${t.c.progress} (0-100)`, type: 'number', suggestions: t.sug.percents },
-    { key: 'auto_progress', label: t.goals.autoProgress, type: 'bool' },
     { key: 'due_date', label: t.goals.dueDate, type: 'date' },
     { key: 'color', label: t.c.color, type: 'color' },
     { key: 'reward', label: t.c.reward, type: 'reward' },
   ];
   return (
     <FormModal visible={visible} onClose={onClose} title={initial?.id ? t.c.edit : t.goals.add} fields={fields}
-      initial={{ level: lvl ?? 'one_week', status: 'not_started', priority: 'medium', progress: 0, ...initial }}
+      initial={{ level: lvl ?? 'one_week', status: 'not_started', priority: 'medium', progress: 0, ...initial, weight: String(initial?.weight ?? 1) as any }}
       onSave={async (v) => {
-        const goalLevel: GoalLevel = lvl ?? v.level;
+        // with no fixed level (the tree), the deadline decides it
+        const goalLevel: GoalLevel = lvl ?? v.level ?? (v.due_date ? levelForDue(v.due_date, today()) : 'one_week');
         const parent = goals.items.find((g) => g.id === v.parent_id);
+        const rankOf = (l: GoalLevel) => ['life', 'ten_years', 'three_years', 'one_year', 'three_months', 'one_month', 'one_week'].indexOf(l);
         const data: Omit<Goal, 'id' | 'created_date' | 'updated_date' | 'created_by_id'> = {
           ...(v as Goal),
           level: goalLevel,
-          // a parent must sit exactly one level above
-          parent_id: parent && parent.level === LEVELS[LEVELS.indexOf(goalLevel) - 1] ? parent.id : undefined,
+          // a parent must sit somewhere above
+          parent_id: parent && rankOf(parent.level) < rankOf(goalLevel) ? parent.id : undefined,
+          weight: v.weight ? Number(v.weight) : undefined,
           progress: v.status === 'completed' ? 100 : Math.max(0, Math.min(100, v.progress ?? 0)),
         };
         let id = initial?.id;

@@ -54,14 +54,15 @@ function Ringing({ alarm, all, onStop }: { alarm: Alarm; all: Alarm[]; onStop: (
       return () => back.remove();
     }
     setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
-    try {
-      const p = createAudioPlayer(SIRENS[alarm.sound]);
-      p.loop = true;
-      p.volume = 1;
-      p.play();
-      player.current = p;
-    } catch {}
-    if (Platform.OS !== 'web') Vibration.vibrate([0, 700, 300], true);
+    if (!alarm.vibrateOnly)
+      try {
+        const p = createAudioPlayer(SIRENS[alarm.sound]);
+        p.loop = true;
+        p.volume = (alarm.volume ?? 100) / 100;
+        p.play();
+        player.current = p;
+      } catch {}
+    if (Platform.OS !== 'web' && (alarm.vibe !== 'off' || alarm.vibrateOnly)) Vibration.vibrate(alarm.vibe === 'soft' ? [0, 400, 900] : [0, 700, 300], true);
     return () => {
       back.remove();
       Vibration.cancel();
@@ -77,7 +78,7 @@ function Ringing({ alarm, all, onStop }: { alarm: Alarm; all: Alarm[]; onStop: (
 
 const FRESH: Omit<Alarm, 'id'> = { time: '06:00', days: [], sound: 'dawn', vibe: 'max', challenge: 'both', puzzles: PUZZLE_KINDS, rounds: 2, level: 2, enabled: true };
 
-function Editor({ initial, onClose, onSave, onListen }: { initial: Partial<Alarm> | null; onClose: () => void; onSave: (a: Omit<Alarm, 'id'>) => void; onListen: (s: Alarm['sound']) => void }) {
+function Editor({ initial, onClose, onSave, onListen }: { initial: Partial<Alarm> | null; onClose: () => void; onSave: (a: Omit<Alarm, 'id'>) => void; onListen: (s: Alarm['sound'], volume?: number) => void }) {
   const c = useTheme();
   const { t } = useLang();
   const [a, setA] = useState<Omit<Alarm, 'id'>>(FRESH);
@@ -121,14 +122,24 @@ function Editor({ initial, onClose, onSave, onListen }: { initial: Partial<Alarm
           <Segmented options={(['1', '2', '3'] as const).map((x) => ({ value: x, label: t.puzzle.levels[x] }))} value={String(a.level ?? 2) as '1'} onChange={(x) => set({ level: Number(x) as Level })} />
         </>
       ) : null}
-      {[{ title: t.alarm.tunes, list: TUNES }, { title: t.alarm.harsh, list: HARSH }].map((g) => (
+      <Txt v="muted">{t.alarm.mode}</Txt>
+      <Segmented options={(['sound', 'vibrate'] as const).map((v) => ({ value: v, label: t.alarm.modes[v] }))} value={a.vibrateOnly ? 'vibrate' : 'sound'}
+        onChange={(m) => set(m === 'vibrate' ? { vibrateOnly: true, vibe: a.vibe === 'off' ? 'max' : a.vibe } : { vibrateOnly: false })} />
+      {!a.vibrateOnly ? (
+        <>
+          <Txt v="muted">{t.alarm.volume} · {a.volume ?? 100}%</Txt>
+          <VolumeBar value={a.volume ?? 100} onChange={(volume) => set({ volume })} onRelease={(volume) => onListen(a.sound, volume)} />
+          <Txt v="small">{t.alarm.volumeHint}</Txt>
+        </>
+      ) : null}
+      {a.vibrateOnly ? null : [{ title: t.alarm.tunes, list: TUNES }, { title: t.alarm.harsh, list: HARSH }].map((g) => (
         <View key={g.title} style={{ gap: 8 }}>
           <Txt v="muted">{g.title}</Txt>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {g.list.map((sound) => {
               const on = !a.tone && a.sound === sound;
               return (
-                <Tap key={sound} onPress={() => { set({ sound, tone: undefined }); onListen(sound); }} feel="tick" give={0.95} accessibilityRole="radio" accessibilityState={{ selected: on }}
+                <Tap key={sound} onPress={() => { set({ sound, tone: undefined }); onListen(sound, a.volume); }} feel="tick" give={0.95} accessibilityRole="radio" accessibilityState={{ selected: on }}
                   style={{ width: '48%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 12, borderRadius: 14, backgroundColor: on ? c.primary : c.card, borderWidth: 1.5, borderColor: on ? c.primary : c.border }}>
                   <Ionicons name={on ? 'volume-high' : 'play'} size={17} color={on ? c.onPrimary : c.muted} />
                   <Txt style={{ flex: 1 }} color={on ? c.onPrimary : c.text}>{t.alarm.sounds[sound]}</Txt>
@@ -139,11 +150,28 @@ function Editor({ initial, onClose, onSave, onListen }: { initial: Partial<Alarm
         </View>
       ))}
       <Txt v="muted">{t.alarm.vibe}</Txt>
-      <Segmented options={(['max', 'soft', 'off'] as const).map((v) => ({ value: v, label: t.alarm.vibes[v] }))} value={a.vibe ?? 'max'} onChange={(vibe) => set({ vibe })} />
-      <Toggle label={t.alarm.rise} value={!!a.rise} onChange={(rise) => set({ rise })} />
+      <Segmented options={(a.vibrateOnly ? (['max', 'soft'] as const) : (['max', 'soft', 'off'] as const)).map((v) => ({ value: v, label: t.alarm.vibes[v] }))} value={a.vibe ?? 'max'} onChange={(vibe) => set({ vibe })} />
+      {!a.vibrateOnly ? <Toggle label={t.alarm.rise} value={!!a.rise} onChange={(rise) => set({ rise })} /> : null}
       <Toggle label={t.alarm.say} value={!!a.say} onChange={(say) => set({ say })} />
       <Input label={t.alarm.label} value={a.label ?? ''} onChangeText={(label) => set({ label })} suggestions={t.alarm.labels} />
     </Sheet>
+  );
+}
+
+// Ten steps from 10% to 100%: tap or drag along the bar. Plays the chosen sound at that level on release.
+function VolumeBar({ value, onChange, onRelease }: { value: number; onChange: (v: number) => void; onRelease: (v: number) => void }) {
+  const c = useTheme();
+  const steps = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 44 }} accessibilityRole="adjustable" accessibilityValue={{ min: 10, max: 100, now: value }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(e) => { const v = Math.min(100, Math.max(10, value + (e.nativeEvent.actionName === 'increment' ? 10 : -10))); onChange(v); onRelease(v); }}>
+      <Ionicons name="volume-low" size={18} color={c.muted} />
+      {steps.map((s, i) => (
+        <Tap key={s} feel="tick" give={0.9} onPress={() => { onChange(s); onRelease(s); }} style={{ flex: 1, height: 12 + i * 3.2, borderRadius: 4, backgroundColor: s <= value ? c.primary : c.track }} />
+      ))}
+      <Ionicons name="volume-high" size={18} color={c.muted} />
+    </View>
   );
 }
 
@@ -186,11 +214,11 @@ export default function AlarmScreen() {
     if (id) await silenceAlarm(id);
     setAwake(seconds);
   };
-  const listen = (sound: Alarm['sound']) => {
+  const listen = (sound: Alarm['sound'], volume = 60) => {
     try {
       preview.current?.remove();
       const p = createAudioPlayer(SIRENS[sound]);
-      p.volume = 0.6;
+      p.volume = volume / 100;
       p.play();
       preview.current = p;
       // a tune needs a few bars before it can be judged; a siren does not
@@ -240,13 +268,14 @@ export default function AlarmScreen() {
         <Card key={a.id}>
           <Toggle label={`${a.time}${a.label ? ` · ${a.label}` : ''}`} value={a.enabled} onChange={(enabled) => save(alarms.map((x) => (x.id === a.id ? { ...x, enabled } : x)))} />
           <Row wrap gap={4}>
-            <Badge text={a.tone ? `🎵 ${a.tone.title || t.alarm.deviceTone}` : t.alarm.sounds[a.sound]} />
+            {a.vibrateOnly ? <Badge text={`📳 ${t.alarm.vibrateOnly}`} color={c.primary} /> : <Badge text={a.tone ? `🎵 ${a.tone.title || t.alarm.deviceTone}` : t.alarm.sounds[a.sound]} />}
+            {!a.vibrateOnly && (a.volume ?? 100) < 100 ? <Badge text={`🔊 ${a.volume}%`} /> : null}
             <Badge text={t.alarm.ch[a.challenge]} color={c.primary} />
             {a.challenge !== 'steps' ? <Badge text={`${alarmRules(a).rounds} · ${t.puzzle.levels[String(alarmRules(a).level) as '1']}`} /> : null}
             <Badge text={a.days.length && a.days.length < 7 ? [...a.days].sort().map((d) => t.daysShort[d]).join(' ') : t.alarm.everyDay} />
           </Row>
           <Row wrap gap={4}>
-            {!a.tone ? <Btn small kind="ghost" title={`🔊 ${t.alarm.preview}`} onPress={() => listen(a.sound)} /> : null}
+            {!a.tone && !a.vibrateOnly ? <Btn small kind="ghost" title={`🔊 ${t.alarm.preview}`} onPress={() => listen(a.sound, a.volume)} /> : null}
             {nativeAlarmAvailable ? <Btn small kind="ghost" title={t.alarm.deviceTone} onPress={async () => { const tone = await pickRingtone(a.tone?.uri); if (tone) save(alarms.map((x) => (x.id === a.id ? { ...x, tone } : x))); }} /> : null}
             {a.tone ? <Btn small kind="ghost" title={t.alarm.builtIn} onPress={() => save(alarms.map((x) => (x.id === a.id ? { ...x, tone: undefined } : x)))} /> : null}
             <Btn small kind="ghost" title={`▶ ${t.alarm.test}`} onPress={() => setTesting(a)} />
