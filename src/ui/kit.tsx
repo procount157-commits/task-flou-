@@ -291,7 +291,9 @@ export function PomodoroBar() {
   const { session, remainingMs } = usePomodoro();
   const path = usePathname();
   const router = useRouter();
-  if (!session || path === '/pomodoro') return null;
+  const desk = useDesk();
+  // on the desktop the top bar carries the timer, except on the tasks home, which has no top bar
+  if (!session || path === '/pomodoro' || (desk && path !== '/')) return null;
   return (
     <Pressable onPress={() => router.push('/pomodoro')} accessibilityRole="button" style={{ backgroundColor: session.phase === 'focus' ? c.primary : c.success, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Text style={{ fontSize: 16 }}>{session.phase === 'focus' ? '🎯' : '⏸'}</Text>
@@ -308,7 +310,7 @@ export function Screen({ children, scroll = true, fab, scrollRef }: { children?:
   const { width } = useWindowDimensions();
   const desk = useDesk();
   // tablets get a centred column instead of edge-to-edge rows; the desktop workspace a Notion-width page
-  const inner: ViewStyle = { padding: 16, gap: 16, width: '100%', maxWidth: desk ? 960 : 900, alignSelf: 'center', paddingBottom: fab ? 96 : 28, paddingHorizontal: desk ? 56 : width >= 768 ? 24 : 16 };
+  const inner: ViewStyle = { padding: 16, gap: 16, width: '100%', maxWidth: desk ? 1280 : 900, alignSelf: 'center', paddingBottom: fab ? 96 : 28, paddingHorizontal: desk ? 28 : width >= 768 ? 24 : 16 };
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, direction: dir }}>
       <PomodoroBar />

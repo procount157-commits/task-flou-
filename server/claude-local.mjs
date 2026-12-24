@@ -14,6 +14,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { folders, runAgent } from './agent.mjs';
+import { mailItem, reason, sendMail } from './mail.mjs';
+import { addFacts, memory, memoryFile, memoryPrompt, removeFact, removeFile, saveFile } from './memory.mjs';
+
 const PORT = Number(process.env.PORT || 4317);
 const HOST = process.env.HOST || '127.0.0.1';
 const TOKEN = process.env.TOKEN || '';
@@ -40,6 +44,21 @@ const allowed = (origin) => {
     return false;
   }
 };
+
+// The memory and the project folders are personal: beyond the rule above, only the app's own ports may ask, and
+// the address must be this machine's (another site can point its name at 127.0.0.1). A TOKEN replaces both.
+const APP_PORTS = (process.env.APP_PORTS || '8092,8081').split(',').map((s) => s.trim());
+export const personal = (origin, host = '') => {
+  if (TOKEN) return true;
+  if (!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host)) return false;
+  return !origin || EXTRA_ORIGINS.includes(origin) || APP_PORTS.includes(new URL(origin).port);
+};
+async function readBody(req) {
+  let raw = '';
+  req.setEncoding('utf8');
+  for await (const chunk of req) if ((raw += chunk).length > MAX_BODY) throw new Error('too large');
+  return JSON.parse(raw || '{}');
+}
 
 // The CLI is started with a clean environment: variables left by another Claude session (an IDE, the
 // desktop app) would make it use that session's short-lived login instead of the owner's own.
@@ -108,7 +127,7 @@ const server = http.createServer(async (req, res) => {
     if (!allowed(origin)) return send(res, 403, { error: 'origin not allowed' });
     res.writeHead(204, {
       'Access-Control-Allow-Origin': origin,
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       'Access-Control-Max-Age': '600',
       // Chrome asks before a public page talks to a local address
@@ -121,10 +140,37 @@ const server = http.createServer(async (req, res) => {
   if (TOKEN && req.headers.authorization !== `Bearer ${TOKEN}`) return send(res, 401, { error: 'bad token' }, origin);
 
   const url = new URL(req.url, 'http://x');
-  if (req.method === 'GET' && url.pathname === '/health') return send(res, 200, { ok: true, service: 'hayati-claude', model: MODEL, busy: running }, origin);
+  if (req.method === 'GET' && url.pathname === '/health') return send(res, 200, { ok: true, service: 'hayati-claude', model: MODEL, busy: running, agent: true, folders: folders().map((f) => path.basename(f)) }, origin);
 
-  if (req.method === 'POST' && url.pathname === '/chat') {
+  if (['/agent', '/memory', '/mail'].includes(url.pathname) && !personal(origin, req.headers.host)) return send(res, 403, { error: 'not allowed from here' }, origin);
+  if (url.pathname === '/mail') {
+    try {
+      // GET: who a reply will go to. POST: the person pressed send on this exact text.
+      if (req.method === 'POST') return send(res, 200, await sendMail(await readBody(req)), origin);
+      const m = mailItem(url.searchParams.get('id'));
+      return send(res, m ? 200 : 404, m ? { to: m.address, from: m.from, subject: m.subject, date: m.date } : { error: 'no such message' }, origin);
+    } catch (e) {
+      return send(res, 400, { error: reason(e) }, origin);
+    }
+  }
+  if (url.pathname === '/memory') {
+    try {
+      const name = url.searchParams.get('file') ?? '';
+      const fact = url.searchParams.get('fact');
+      if (req.method === 'POST') addFacts([(await readBody(req)).text]);
+      else if (req.method === 'PUT' && memoryFile(name)) saveFile(name, String((await readBody(req)).body ?? ''));
+      else if (req.method === 'DELETE' && fact) removeFact(fact);
+      else if (req.method === 'DELETE' && memoryFile(name)) removeFile(name);
+      else if (req.method !== 'GET') return send(res, 400, { error: 'bad request' }, origin);
+      return send(res, 200, memory(), origin);
+    } catch (e) {
+      return send(res, 400, { error: e.message }, origin);
+    }
+  }
+
+  if (req.method === 'POST' && (url.pathname === '/chat' || url.pathname === '/agent')) {
     let raw = '';
+    req.setEncoding('utf8');
     for await (const chunk of req) {
       raw += chunk;
       if (raw.length > MAX_BODY) return send(res, 413, { error: 'too large' }, origin);
@@ -140,6 +186,25 @@ const server = http.createServer(async (req, res) => {
     const model = typeof body.model === 'string' && /^[\w.\-[\]]{2,60}$/.test(body.model) ? body.model : MODEL;
     await slot();
     const started = Date.now();
+    if (url.pathname === '/agent') {
+      // the personal assistant: one JSON event per line, as they happen
+      if (res.destroyed) return release();
+      res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-cache', ...(origin ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {}) });
+      const { system, prompt } = toPrompt(messages);
+      const stop = runAgent({
+        bin: BIN, env: cleanEnv(), prompt, system: `${system}\n\n${memoryPrompt()}`, model, web: body.web !== false, files: body.files !== false,
+        effort: ['low', 'medium', 'high'].includes(body.effort) ? body.effort : 'medium',
+        emit: (e) => {
+          if (e.t === 'done') console.log(`✓ agent ${((Date.now() - started) / 1000).toFixed(1)}s ${e.model}`);
+          if (e.t === 'error') console.error(`✗ agent ${e.error}`);
+          res.write(JSON.stringify(e) + '\n');
+        },
+        onEnd: () => (release(), res.end()),
+      });
+      // the person pressed stop, or closed the page
+      res.on('close', stop);
+      return;
+    }
     try {
       const r = await runClaude(messages, model);
       console.log(`✓ ${((Date.now() - started) / 1000).toFixed(1)}s ${r.model}`);

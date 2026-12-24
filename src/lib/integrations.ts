@@ -65,6 +65,18 @@ async function claudeChat(apiKey: string, model: string, messages: Msg[]) {
   return text;
 }
 
+// Which model answered the last request, and through what: shown under the assistant's replies.
+export type AIUsed = { via: 'local' | 'claude' | 'service'; model: string };
+let lastUsed: AIUsed | null = null;
+export const aiUsed = () => lastUsed;
+/** 'claude-sonnet-5-5' → 'Claude Sonnet 5.5'; other ids lose their vendor prefix. */
+export const modelName = (id: string) => {
+  const m = id.match(/^claude-([a-z]+)-(\d+)(?:-(\d+))?/i);
+  if (/^(opus|sonnet|haiku|fable)$/i.test(id)) return `Claude ${id[0].toUpperCase()}${id.slice(1).toLowerCase()}`;
+  if (m) return `Claude ${m[1][0].toUpperCase()}${m[1].slice(1)} ${m[2]}${m[3] && m[3].length < 3 ? `.${m[3]}` : ''}`;
+  return id.split('/').pop() || id;
+};
+
 // The local bridge: the Claude subscription through `claude -p` on the owner's Mac. Its health is checked
 // once a minute so a closed bridge costs one quick failed request, not a slow timeout on every call.
 let localSeen: { url: string; ok: boolean; at: number } | null = null;
@@ -87,7 +99,68 @@ export async function localChat(url: string, token: string, model: string, messa
   const res = await fetch(`${url.replace(/\/$/, '')}/chat`, { method: 'POST', headers: localHeaders(token), body: JSON.stringify({ messages, model: model || undefined }) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(String(data.error ?? res.status));
+  lastUsed = { via: 'local', model: String(data.model || model) };
   return String(data.text ?? '').trim();
+}
+
+// The personal assistant (server/agent.mjs): the same bridge, but answering as a stream, with web search, the
+// owner's project folders and a memory that lives on the Mac.
+export type AgentEvent =
+  | { t: 'delta'; text: string }
+  | { t: 'tool'; name: string; detail: string }
+  | { t: 'done'; text: string; model?: string; remembered?: string[]; forgotten?: number }
+  | { t: 'error'; error: string };
+export type AgentOptions = { messages: Msg[]; model?: string; effort?: 'low' | 'medium' | 'high'; web?: boolean; files?: boolean };
+export async function agentChat(url: string, token: string, o: AgentOptions, onEvent: (e: AgentEvent) => void, signal: AbortSignal): Promise<void> {
+  const res = await fetch(`${url.replace(/\/$/, '')}/agent`, { method: 'POST', headers: localHeaders(token), body: JSON.stringify(o), signal });
+  if (!res.ok || !res.body) throw new Error(String((await res.json().catch(() => ({}))).error ?? res.status));
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = '';
+  let ended = false;
+  for (;;) {
+    const { done, value } = await reader.read();
+    buf += done ? decoder.decode() : decoder.decode(value, { stream: true });
+    const lines = buf.split('\n');
+    buf = lines.pop() ?? '';
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const e = JSON.parse(line) as AgentEvent;
+      if (e.t === 'error') throw new Error(e.error);
+      if (e.t === 'done') ended = true;
+      onEvent(e);
+    }
+    if (done) break;
+  }
+  if (!ended) throw new Error('connection closed');
+}
+
+/** Who a reply will really go to, read from the message itself. */
+export async function mailTarget(url: string, token: string, id: number): Promise<{ to: string; from: string; subject: string; date: string }> {
+  const res = await fetch(`${url.replace(/\/$/, '')}/mail?id=${id}`, { headers: localHeaders(token) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(String(data.error ?? res.status));
+  return data;
+}
+/** Sends one e-mail through the Mac's Mail app. Called by the send button only. */
+export async function mailSend(url: string, token: string, mail: { reply_to?: number; to?: string; subject?: string; body: string }): Promise<void> {
+  const res = await fetch(`${url.replace(/\/$/, '')}/mail`, { method: 'POST', headers: localHeaders(token), body: JSON.stringify(mail) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.sent) throw new Error(String(data.error ?? res.status));
+}
+
+export type Fact = { id: string; text: string; project?: string; at: string };
+export type ProjectCard = { slug: string; title: string; area: string; status: string; summary: string; updated: string; body: string };
+export type Memory = { me: string; how: string; facts: Fact[]; projects: ProjectCard[] };
+/** Reads the memory, or changes one thing in it; both give back the whole of it. */
+export async function agentMemory(url: string, token: string, change?: { add: string } | { fact: string } | { file: string; body?: string }): Promise<Memory> {
+  const q = !change || 'add' in change ? '' : 'fact' in change ? `?fact=${encodeURIComponent(change.fact)}` : `?file=${encodeURIComponent(change.file)}`;
+  const method = !change ? 'GET' : 'add' in change ? 'POST' : 'fact' in change || change.body === undefined ? 'DELETE' : 'PUT';
+  const body = change && 'add' in change ? { text: change.add } : change && 'file' in change && change.body !== undefined ? { body: change.body } : undefined;
+  const res = await fetch(`${url.replace(/\/$/, '')}/memory${q}`, { method, headers: localHeaders(token), ...(body ? { body: JSON.stringify(body) } : {}) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(String(data.error ?? res.status));
+  return data as Memory;
 }
 
 // Settings' test button: Claude alone, with no fallback, so a wrong key is reported as wrong.
@@ -128,7 +201,9 @@ export async function InvokeLLM(input: Msg[] | string, temperature = 0.6): Promi
   }
   if (ai.claudeKey) {
     try {
-      return await claudeChat(ai.claudeKey, ai.claudeModel || AI_DEFAULTS.claudeModel, messages);
+      const out = await claudeChat(ai.claudeKey, ai.claudeModel || AI_DEFAULTS.claudeModel, messages);
+      lastUsed = { via: 'claude', model: ai.claudeModel || AI_DEFAULTS.claudeModel };
+      return out;
     } catch (e) {
       first = e;
       logError('ai:claude', e);
@@ -136,7 +211,9 @@ export async function InvokeLLM(input: Msg[] | string, temperature = 0.6): Promi
   }
   for (const r of all) {
     try {
-      return await chat(r.url, r.key, r.model, messages, temperature);
+      const out = await chat(r.url, r.key, r.model, messages, temperature);
+      lastUsed = { via: 'service', model: r.model };
+      return out;
     } catch (e) {
       first ??= e;
       logError('ai', e);

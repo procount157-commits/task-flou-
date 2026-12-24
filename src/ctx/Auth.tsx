@@ -2,7 +2,7 @@ import * as Linking from 'expo-linking';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { db, kv, setCurrentUser } from '@/lib/db';
-import { initCloud, signInWithGoogle, signOutGoogle } from '@/lib/cloud';
+import { initCloud, signInWithGoogle, signOutGoogle, takeRedirect } from '@/lib/cloud';
 import { today } from '@/lib/dates';
 import type { UserProfile } from '@/lib/types';
 
@@ -87,8 +87,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(u);
   }, [pendingInvite]);
 
-  const loginGoogle = useCallback(async () => {
-    const g = await signInWithGoogle();
+  const loginGoogle = useCallback(async (back?: { uid: string; name: string; email: string } | null) => {
+    const g = back ?? (await signInWithGoogle());
     if (!g) return false;
     const prev = await kv.get<User | null>('user', null);
     const u: User = { id: g.uid, name: prev?.name || g.name, email: g.email, role: prev?.role ?? (pendingInvite ? 'user' : 'admin'), invited_by: prev?.invited_by ?? (pendingInvite?.by || undefined) };
@@ -97,6 +97,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(u);
     return true;
   }, [pendingInvite]);
+  // coming back from the full-page Google sign-in (browsers that block the popup)
+  useEffect(() => {
+    takeRedirect().then((g) => g && loginGoogle(g)).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const logout = useCallback(async () => {
     await signOutGoogle().catch(() => {});

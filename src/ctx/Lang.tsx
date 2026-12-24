@@ -34,14 +34,14 @@ const dark: typeof light = {
   bg: '#000000', card: '#1c1c1e', text: '#ffffff', muted: '#8e8e93', border: '#38383a', primary: '#0a84ff', onPrimary: '#ffffff',
   danger: '#ff453a', success: '#30d158', warn: '#ff9f0a', soft: '#2c2c2e', track: '#2c2c2e',
 };
-// the web workspace on a wide window: Notion's paper-white page, hairline borders and warm greys
+// the web workspace on a wide window, in ClickUp's manner: white page, cool greys, hairline borders and one violet
 const deskLight: typeof light = {
-  bg: '#ffffff', card: '#ffffff', text: '#37352f', muted: '#787774', border: '#e9e9e7', primary: '#2383e2', onPrimary: '#ffffff',
-  danger: '#e03e3e', success: '#0f7b6c', warn: '#d9730d', soft: '#f1f1ef', track: '#ebebea',
+  bg: '#ffffff', card: '#ffffff', text: '#292d34', muted: '#656f7d', border: '#e8eaed', primary: '#7b68ee', onPrimary: '#ffffff',
+  danger: '#e5484d', success: '#16a34a', warn: '#f59e0b', soft: '#f3f4f6', track: '#eceef1',
 };
 const deskDark: typeof light = {
-  bg: '#191919', card: '#202020', text: '#d4d4d4', muted: '#9b9b9b', border: '#2f2f2f', primary: '#2383e2', onPrimary: '#ffffff',
-  danger: '#e5534b', success: '#4dab9a', warn: '#ffa344', soft: '#2a2a2a', track: '#2f2f2f',
+  bg: '#1e1f21', card: '#26272a', text: '#e3e4e6', muted: '#9a9ea6', border: '#34363a', primary: '#8b7bf2', onPrimary: '#ffffff',
+  danger: '#f2555a', success: '#3fb950', warn: '#f5a524', soft: '#2e3034', track: '#34363a',
 };
 export type Colors = typeof light;
 export const PALETTE = ['#4f46e5', '#16a34a', '#d97706', '#dc2626', '#0891b2', '#a855f7', '#ec4899', '#6b7280', '#84cc16', '#f97316', '#14b8a6', '#eab308', '#3b82f6'];

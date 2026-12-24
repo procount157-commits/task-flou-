@@ -10,6 +10,7 @@ import { isDate, isTime, today } from '@/lib/dates';
 import { Btn, Card, Chips, Input, Progress, Row, Sheet, Txt, notice } from '@/ui/kit';
 import { DateField, TimeField } from '@/ui/pickers';
 import { DaysPicker } from '@/ui/shared';
+import { signInError } from '@/lib/cloud';
 
 function Shell({ children }: { children: React.ReactNode }) {
   const c = useTheme();
@@ -29,12 +30,12 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 export function Landing() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const { start, loginGoogle } = useAuth();
   const [busy, setBusy] = useState(false);
   const google = async () => {
     setBusy(true);
-    try { await loginGoogle(); } catch { notice(t.cloud.failed); } finally { setBusy(false); }
+    try { await loginGoogle(); } catch (e) { notice(signInError(e, lang), t.cloud.failed); } finally { setBusy(false); }
   };
   return (
     <Shell>

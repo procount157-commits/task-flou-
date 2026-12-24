@@ -4,7 +4,7 @@ import { useAuth, useProfile } from '@/ctx/Auth';
 import { useLang, useTheme } from '@/ctx/Lang';
 import { isDate, isTime } from '@/lib/dates';
 import { db, useKV } from '@/lib/db';
-import { signOutGoogle, useCloud } from '@/lib/cloud';
+import { signInError, signOutGoogle, useCloud } from '@/lib/cloud';
 import { CalInfo, listWritableCalendars, syncAllTasks } from '@/lib/devicecal';
 import { NUDGE_DEFAULTS, NudgeSettings, refreshNudges } from '@/lib/nudges';
 import { speakNative } from '@/lib/phonelock';
@@ -228,7 +228,7 @@ export default function ProfileSettings() {
           {cloud.user ? <Txt v="muted">{t.cloud[cloud.status]}{cloud.last ? ` · ${new Date(cloud.last).toLocaleTimeString()}` : ''}</Txt> : <Txt v="muted">{t.cloud.hint}</Txt>}
           {cloud.user
             ? <Btn kind="ghost" title={t.cloud.unlink} onPress={() => signOutGoogle()} />
-            : <Btn title={t.cloud.link} onPress={async () => { try { if (await loginGoogle()) notice(t.cloud.done); } catch { notice(t.cloud.failed); } }} />}
+            : <Btn title={t.cloud.link} onPress={async () => { try { if (await loginGoogle()) notice(t.cloud.done); } catch (e) { notice(signInError(e, lang), t.cloud.failed); } }} />}
         </Card>
       </Section>
 

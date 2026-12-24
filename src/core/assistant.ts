@@ -14,15 +14,19 @@ const HabitA = obj({ type: oneOf(['habit'] as const, false), title: str({ min: 1
 const DoneA = obj({ type: oneOf(['done'] as const, false), task: str({ min: 1, max: 200 }) });
 const MoveA = obj({ type: oneOf(['move'] as const, false), task: str({ min: 1, max: 200 }), date: pattern(DATE, false), time: pattern(TIME) });
 
+const EmailA = obj({ type: oneOf(['email'] as const, false), reply_to: num({ min: 1, int: true, optional: true }), to: str({ optional: true, max: 200 }), subject: str({ optional: true, max: 300 }), body: str({ min: 1, max: 8000 }) });
+
 export type AssistantAction =
   | { type: 'task'; title: string; date: string; time?: string; minutes?: number; priority?: 'low' | 'medium' | 'high'; goal?: string; steps?: string[] }
   | { type: 'note'; title: string; lines: string[] }
   | { type: 'goal'; title: string; level: (typeof ACTION_LEVELS)[number]; parent?: string; due_date?: string; description?: string; target_value?: number; unit?: string }
   | { type: 'habit'; title: string; time?: string; daily_count?: number; minutes?: number; goal?: string }
   | { type: 'done'; task: string }
-  | { type: 'move'; task: string; date: string; time?: string };
+  | { type: 'move'; task: string; date: string; time?: string }
+  // never applied with the rest: it leaves only by its own send button
+  | { type: 'email'; reply_to?: number; to?: string; subject?: string; body: string };
 
-const SCHEMAS: Record<AssistantAction['type'], any> = { task: TaskA, note: NoteA, goal: GoalA, habit: HabitA, done: DoneA, move: MoveA };
+const SCHEMAS: Record<AssistantAction['type'], any> = { task: TaskA, note: NoteA, goal: GoalA, habit: HabitA, done: DoneA, move: MoveA, email: EmailA };
 
 /** Splits a reply into its prose and its valid actions; a malformed action is dropped, not guessed at. */
 export function parseAssistant(reply: string): { text: string; actions: AssistantAction[]; dropped: number } {

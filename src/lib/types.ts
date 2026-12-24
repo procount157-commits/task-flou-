@@ -215,6 +215,8 @@ export interface PomodoroSession extends Base {
   start_time?: string;
   end_time?: string;
   sound_preference?: string;
+  task_id?: string;
+  distractions?: number;
 }
 
 export type FinanceCategory = 'savings' | 'investment' | 'emergency' | 'travel' | 'house' | 'car' | 'education' | 'retirement' | 'other';

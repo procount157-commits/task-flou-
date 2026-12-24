@@ -16,7 +16,7 @@ import { VoiceToText, useUndo } from '@/ui/shared';
 type Route = { type: 'task' | 'idea' | 'journal' | 'goal_value' | 'hour'; goal_id?: string; value?: number };
 
 // Screens that already have their own big microphone.
-const OWN_MIC = ['/checkin', '/journal'];
+const OWN_MIC = ['/checkin', '/journal', '/ai-coach'];
 
 /** Say anything from any screen: the AI files it as a task, an idea, a journal line, a goal number or this hour's note. */
 export function FloatingMic() {

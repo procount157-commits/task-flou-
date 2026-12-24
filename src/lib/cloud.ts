@@ -161,8 +161,20 @@ export function initCloud() {
 /** Opens Google's account picker and links this phone. */
 export async function signInWithGoogle() {
   if (Platform.OS === 'web') {
-    const r = await FA.signInWithPopup(auth, new FA.GoogleAuthProvider());
-    return { uid: r.user.uid, name: r.user.displayName ?? '', email: r.user.email ?? '' };
+    const provider = new FA.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    try {
+      const r = await FA.signInWithPopup(auth, provider);
+      return { uid: r.user.uid, name: r.user.displayName ?? '', email: r.user.email ?? '' };
+    } catch (e: any) {
+      // a browser that blocks the popup (or an embedded one) gets the full-page Google sign-in instead;
+      // the page comes back signed in and `takeRedirect` finishes the link
+      if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'].includes(e?.code)) {
+        await FA.signInWithRedirect(auth, provider);
+        return null;
+      }
+      throw e;
+    }
   }
   const { GoogleSignin } = require('@react-native-google-signin/google-signin');
   GoogleSignin.configure({ webClientId: WEB_CLIENT_ID });
@@ -173,6 +185,35 @@ export async function signInWithGoogle() {
   if (!token) throw new Error('no id token');
   const r = await FA.signInWithCredential(auth, FA.GoogleAuthProvider.credential(token));
   return { uid: r.user.uid, name: r.user.displayName ?? '', email: r.user.email ?? '' };
+}
+
+/** On the web, the account a full-page Google sign-in came back with (null when there was none). */
+export async function takeRedirect() {
+  if (Platform.OS !== 'web') return null;
+  const r = await FA.getRedirectResult(auth).catch(() => null);
+  return r ? { uid: r.user.uid, name: r.user.displayName ?? '', email: r.user.email ?? '' } : null;
+}
+
+/** Why a Google sign-in failed, in words a person can act on. */
+export function signInError(e: any, lang: 'ar' | 'en'): string {
+  const code = String(e?.code ?? e?.message ?? e);
+  const ar: Record<string, string> = {
+    'auth/unauthorized-domain': 'هذا العنوان غير مسموح في Firebase — أضِفه في Authentication › Settings › Authorized domains',
+    'auth/popup-closed-by-user': 'أُغلقت نافذة Google قبل اختيار الحساب',
+    'auth/cancelled-popup-request': 'فُتحت نافذة دخول أخرى — حاول مرة واحدة',
+    'auth/network-request-failed': 'لا اتصال بالإنترنت أو Google محجوب',
+    'auth/operation-not-allowed': 'الدخول بـ Google غير مفعّل في مشروع Firebase',
+    'auth/internal-error': 'خطأ داخلي من Google — أعد المحاولة',
+  };
+  const en: Record<string, string> = {
+    'auth/unauthorized-domain': 'This address is not allowed in Firebase — add it under Authentication › Settings › Authorized domains',
+    'auth/popup-closed-by-user': 'The Google window was closed before choosing an account',
+    'auth/cancelled-popup-request': 'Another sign-in window was open — try once',
+    'auth/network-request-failed': 'No internet, or Google is blocked',
+    'auth/operation-not-allowed': 'Google sign-in is not enabled in the Firebase project',
+    'auth/internal-error': 'Internal Google error — try again',
+  };
+  return `${(lang === 'ar' ? ar : en)[code] ?? ''} (${code})`.trim();
 }
 
 export async function signOutGoogle() {

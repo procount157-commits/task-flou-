@@ -8,7 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddTask } from './AddTask';
 import { SubRow, TaskDetail, useTaskActions } from './taskparts';
 import { ProgressStrip } from '@/ui/charts';
-import { BoardView, GroupBy, GroupSwitch, TableView, ViewKind, ViewSwitch, regroup } from './taskviews';
+import { Kanban } from './Kanban';
+import { GroupBy, GroupSwitch, TableView, ViewKind, ViewSwitch, regroup } from './taskviews';
 import { PostponeSheet, SwipeTask } from './taskswipe';
 import { PALETTE, useDesk, useLang, useTheme } from '@/ctx/Lang';
 import { addDays, fmtDate, isDate, today } from '@/lib/dates';
@@ -158,6 +159,11 @@ export default function Tasks() {
     return [];
   }, [top, list, custom, day, focusDate]);
   const scopeDone = scope.filter((x) => x.completed).length;
+  // the board shows every task the open list covers (overdue included) and its finished ones in the done column
+  const boardTasks = useMemo(() => {
+    const seen = new Set<string>();
+    return [...sections.flatMap((s) => s.data), ...scope.filter((x) => x.completed)].filter((x) => !seen.has(x.id) && !!seen.add(x.id));
+  }, [sections, scope]);
   const openCount = sections.filter((s) => s.key !== 'done' && s.key !== 'alldone').reduce((n, s) => n + s.data.length, 0);
   const highPending = top.some((x) => x.priority === 'high' && !x.completed && isDate(x.date) && x.date <= day);
   const tier = tierOf(points);
@@ -329,12 +335,12 @@ export default function Tasks() {
         </View>
       ) : null}
       {!selecting ? <ViewSwitch value={view} onChange={setView} onAdd={desk && list !== 'done' ? () => setAdding(true) : undefined} /> : null}
-      {!selecting ? <GroupSwitch value={groupBy} onChange={setGroupBy} /> : null}
+      {!selecting && view !== 'board' ? <GroupSwitch value={groupBy} onChange={setGroupBy} /> : null}
 
-      {tasks.loading ? <Loading /> : view !== 'list' && !grouped.some((x) => x.data.length) ? (
+      {tasks.loading ? <Loading /> : view === 'board' ? (
+        <Kanban tasks={boardTasks} subsOf={subsOf} lists={lists} onToggle={toggle} onOpen={open} base={custom ? { list_id: custom.id } : undefined} />
+      ) : view !== 'list' && !grouped.some((x) => x.data.length) ? (
         <Empty icon="🌤" text={t.tasks.empty} />
-      ) : view === 'board' ? (
-        <BoardView sections={grouped.filter((x) => x.key !== 'done' || x.data.length)} lists={lists} onToggle={toggle} onOpen={open} />
       ) : view === 'table' ? (
         <TableView sections={grouped.filter((x) => x.data.length)} lists={lists} subsOf={subsOf} onToggle={toggle} onOpen={open} />
       ) : (

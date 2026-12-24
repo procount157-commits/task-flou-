@@ -137,6 +137,14 @@ const ar = {
     done: 'اكتملت الجلسة!', statsToday: 'اليوم', statsMonth: 'هذا الشهر', statsTotal: 'الإجمالي', focusEnded: 'انتهى وقت التركيز — خذ استراحة',
     breakEnded: 'انتهت الاستراحة — عُد للتركيز', sessionDone: 'اكتملت جلسة البومودو 🎉', noTasks: 'لا مهام غير مكتملة اليوم',
     sessions: 'جلسات تركيز', voiceGuide: 'إرشاد صوتي', paused: 'متوقف مؤقتاً', startNow: '▶ ابدأ التركيز الآن',
+    presets: { classic: 'كلاسيكي', long: 'طويل', deep: 'عميق' }, custom: 'مخصص', shortBreak: 'استراحة قصيرة', longBreak: 'استراحة طويلة',
+    longBreakMin: 'الاستراحة الطويلة', longEvery: 'استراحة طويلة كل (جولات)', roundsLabel: 'عدد الجولات', round: 'الجولة',
+    dailyGoal: 'هدف اليوم', dailyGoalMin: 'هدف التركيز اليومي (دقيقة)', autoFocus: 'ابدأ الجولة التالية تلقائياً بعد الاستراحة',
+    streak: 'أيام متتالية', week: 'آخر 7 أيام', where: 'أين ذهب تركيزك هذا الأسبوع', todayLog: 'جلسات اليوم', noLog: 'لا جلسات اليوم بعد',
+    distracted: 'تشتّت', distractions: 'تشتت', extend: '+5 د', fullscreen: 'ملء الشاشة', exitFull: 'خروج', settings: 'إعدادات المؤقت',
+    ready: 'جاهز للجولة التالية', startRound: 'ابدأ الجولة', current: 'تركّز على', min: 'د', goalMet: 'حققت هدف اليوم 🎉',
+    keys: 'المسافة: إيقاف/استئناف · S: تخطٍّ · F: ملء الشاشة', of: 'من', task: 'المهمة', minutesShort: 'دقيقة', sessionsToday: 'جلسات اليوم',
+    roundsDone: 'جولات', change: 'تغيير',
   },
   fin: {
     tabs: ['المعاملات', 'الاتجاهات', 'الأهداف', 'الرواتب', 'الهدايا', 'العملاء', 'أنواع المصاريف', 'التقارير'],
@@ -202,7 +210,18 @@ const ar = {
     reminderTitle: 'جرعتك التحفيزية',
   },
   coach: {
-    ph: 'اطلب: خطّط أسبوعي، اكتب ملاحظة، قسّم هدفاً…', thinking: 'يفكر…', proposed: 'تغييرات مقترحة — راجعها ثم نفّذ:', do: 'نفّذ', doAll: 'نفّذ الكل', applied: 'تمّ التنفيذ ✓', someFailed: 'تعذّر تنفيذ {n} (لم أجد المهمة/الهدف بالاسم)', steps: 'خطوات', lines: 'سطر', markDone: 'إنهاء', quick: [
+    chat: {
+      newChat: 'محادثة جديدة', chats: 'المحادثات', memory: 'الذاكرة', noChats: 'لا محادثات بعد', stop: 'إيقاف', copy: 'نسخ', copied: 'نُسخ', again: 'أعد الإجابة', listen: 'استمع', stopped: 'أوقفتَ الرد', saved: 'حفظتُ في الذاكرة', cut: 'انقطع الرد قبل أن يكتمل',
+      hello: 'أهلاً، كيف أساعدك اليوم؟', helloSub: 'أعرف أعمالك ومشاريعك، وأقرأ ملفاتها وأبحث في الإنترنت عند الحاجة.', offline: 'المساعد الكامل يعمل مع سيرفر الماك. الآن أجيبك من بيانات التطبيق فقط، بلا ذاكرة ولا ملفات.',
+      ph: 'اكتب أو تكلّم…', tool: { WebSearch: 'يبحث في الإنترنت', Read: 'يقرأ', Glob: 'يتصفح الملفات', Grep: 'يبحث في الملفات', projects_live: 'يفحص حالة المشاريع الآن', mail_list: 'يراجع الإيميل', mail_read: 'يقرأ رسالة', calendar: 'يراجع التقويم' }, steps: 'خطوات البحث', effort: { low: 'سريع', medium: 'متوازن', high: 'تفكير عميق' }, models: { sonnet: 'Sonnet', opus: 'Opus', haiku: 'Haiku' },
+      quick: ['خطّط أسبوعي حول دوامي وأعمالي', 'أين يضيع وقتي بين مشاريعي؟', 'أي مشروع أقرب إلى الدخل الآن، ولماذا؟', 'راجع إيميلاتي: من ينتظر ردي؟', 'ابحث في سوق مشروعي الأهم ومنافسيه', 'رتّب يومي غداً'],
+      mail: { reply: 'رد على', fresh: 'رسالة جديدة إلى', send: 'أرسل الإيميل', sent: 'أُرسل', access: 'الماك لم يسمح لسيرفر حياتي بقراءة البريد بعد (الوصول الكامل إلى القرص).', gone: 'تعذّر العثور على الرسالة الأصلية', permission: 'اسمح لـ node بالتحكم في تطبيق البريد: إعدادات النظام ← الخصوصية والأمان ← الأتمتة، ثم أعد الإرسال.', unknown: 'لم يؤكد تطبيق البريد الإرسال. راجع مجلد المرسل قبل أن تعيد المحاولة.' },
+      delChat: 'حذف هذه المحادثة؟ لا يمكن استرجاعها.', delCard: 'حذف هذا من الذاكرة؟ لا يمكن استرجاعه.',
+    },
+    memory: {
+      hint: 'هذا ما يعرفه المساعد عنك. هو محفوظ على الماك ولا يُرفع إلى مزامنة التطبيق، ويُرسل إلى Claude عندما تسأله. عدّل أو احذف ما تشاء.', me: 'عني', how: 'كيف أحب أن أُخدَم', facts: 'ما تعلّمه من كلامك', projects: 'مشاريعي', add: 'أضف معلومة عنك…', none: 'لا شيء بعد', off: 'الذاكرة على الماك، والسيرفر لا يرد الآن.', updated: 'آخر تحديث',
+    },
+    ph: 'اطلب: خطّط أسبوعي، اكتب ملاحظة، قسّم هدفاً…', thinking: 'يفكر…', proposed: 'تغييرات مقترحة — راجعها ثم نفّذ:', via: { local: 'من اشتراكك', claude: 'مفتاح API', service: 'خدمة احتياطية', none: 'لا يوجد ذكاء متصل — شغّل npm run claude' }, do: 'نفّذ', doAll: 'نفّذ الكل', applied: 'تمّ التنفيذ ✓', someFailed: 'تعذّر تنفيذ {n} (لم أجد المهمة/الهدف بالاسم)', steps: 'خطوات', lines: 'سطر', markDone: 'إنهاء', quick: [
       'خطّط يومي غداً من مهامي وأهدافي', 'خطّط أسبوعي القادم', 'اكتب ملاحظة تلخّص أولوياتي الآن', 'قسّم هدفي الأهم إلى أهداف شهرية وأسبوعية',
       'حلل أهدافي وأخبرني أين أهملت', 'حلل مصاريفي وأعطني توصيات', 'ما العادات التي تراجعت عندي؟', 'ما أقوى نقاط تقدمي هذا الشهر؟',
       'اكشف نقاط الضعف في حياتي', 'ما الخطوة القادمة الأهم؟', 'لماذا لا أُنجز كل مهام يومي؟', 'كيف أحسّن إنتاجيتي بناءً على بياناتي؟',
@@ -368,7 +387,7 @@ const ar = {
     kolb: ['نعم', 'لا', 'إلى حد ما', 'لا أعرف بعد', 'قلق', 'ثقة', 'ضيق الوقت', 'قلة التحضير'],
     suggestAI: '✨ اقترح لي مهام', suggested: 'اقتراحات', addAll: '➕ أضف الكل', autoSplit: '✂️ قسّم كل مهمة جديدة إلى مهام فرعية تلقائياً',
   },
-  web: { workspace: 'مساحة العمل' },
+  web: { workspace: 'مساحة العمل', newTask: 'مهمة', startTimer: 'مؤقت', favorites: 'المفضلة' },
   pages: {
     title: 'الصفحات', sub: 'ملاحظات ومشاريع بأسلوب نوشن', newPage: 'صفحة جديدة', untitled: 'بدون عنوان', addSub: 'صفحة فرعية',
     empty: 'لا صفحات بعد — أنشئ أول صفحة', placeholder: 'اكتب، أو اضغط «/» للأوامر', titlePh: 'بدون عنوان', subpages: 'الصفحات الفرعية',
@@ -383,6 +402,10 @@ const ar = {
     tabs: { tasks: 'المهام', goals: 'الأهداف والمشاريع', habits: 'العادات', journal: 'اليوميات', pages: 'الصفحات' },
     cols: { title: 'العنوان', status: 'الحالة', level: 'المدى', progress: 'التقدم', due: 'الاستحقاق', date: 'التاريخ', time: 'الوقت', priority: 'الأولوية', list: 'القائمة', streak: 'السلسلة', frequency: 'التكرار', active: 'فعّالة', mood: 'المزاج', energy: 'الطاقة', words: 'كلمات', parent: 'داخل', updated: 'آخر تعديل', blocks: 'بلوكات', done: 'منجزة' },
     yes: 'نعم', no: 'لا', daily: 'يومي', weekly: 'أيام محددة',
+  },
+  board: {
+    groupBy: 'الأعمدة حسب', groups: { status: 'الحالة', priority: 'الأولوية', due: 'الموعد', goal: 'الهدف', list: 'القائمة' }, search: 'ابحث في البطاقات…', moveTo: 'انقل إلى', add: 'أضف مهمة', newTask: 'اسم المهمة ثم Enter', save: 'أضف', fold: 'اطوِ العمود', empty: 'اسحب بطاقة إلى هنا', overLimit: 'أكثر من الحد — أنهِ قبل أن تبدأ جديداً', blocked: 'معطّلة', h: 'س', m: 'د',
+    cols: { todo: 'للعمل', in_progress: 'قيد التنفيذ', waiting: 'بانتظار / مراجعة', blocked: 'معطّلة', done: 'مكتملة', p_high: 'عالية', p_medium: 'متوسطة', p_low: 'منخفضة', d_overdue: 'متأخرة', d_today: 'اليوم', d_tomorrow: 'غداً', d_week: 'هذا الأسبوع', d_later: 'لاحقاً', d_none: 'بلا موعد', noGoal: 'بلا هدف', inbox: 'الوارد' },
   },
   views: {
     list: 'قائمة', board: 'لوحة', table: 'جدول', groupBy: 'تجميع حسب:', groups: { section: 'الموعد', priority: 'الأولوية', list: 'القائمة' }, collapseAll: 'طيّ الكل', expandAll: 'فتح الكل',
@@ -587,6 +610,14 @@ const en: Translations = {
     done: 'Session complete!', statsToday: 'Today', statsMonth: 'This month', statsTotal: 'Total', focusEnded: 'Focus time is over — take a break',
     breakEnded: 'Break is over — back to focus', sessionDone: 'Pomodoro session complete 🎉', noTasks: 'No unfinished tasks today',
     sessions: 'focus sessions', voiceGuide: 'Voice guidance', paused: 'Paused', startNow: '▶ Start focusing now',
+    presets: { classic: 'Classic', long: 'Long', deep: 'Deep' }, custom: 'Custom', shortBreak: 'Short break', longBreak: 'Long break',
+    longBreakMin: 'Long break', longEvery: 'Long break every (rounds)', roundsLabel: 'Rounds', round: 'Round',
+    dailyGoal: 'Daily goal', dailyGoalMin: 'Daily focus goal (minutes)', autoFocus: 'Start the next round on its own after a break',
+    streak: 'day streak', week: 'Last 7 days', where: 'Where your focus went this week', todayLog: "Today's sessions", noLog: 'No sessions today yet',
+    distracted: 'Distracted', distractions: 'distractions', extend: '+5 m', fullscreen: 'Full screen', exitFull: 'Exit', settings: 'Timer settings',
+    ready: 'Ready for the next round', startRound: 'Start round', current: 'Focusing on', min: 'm', goalMet: 'Daily goal reached 🎉',
+    keys: 'Space: pause/resume · S: skip · F: full screen', of: 'of', task: 'Task', minutesShort: 'min', sessionsToday: 'Sessions today',
+    roundsDone: 'rounds', change: 'Change',
   },
   fin: {
     tabs: ['Transactions', 'Trends', 'Goals', 'Salaries', 'Gifts', 'Clients', 'Expense types', 'Reports'],
@@ -652,7 +683,18 @@ const en: Translations = {
     reminderTitle: 'Your daily motivation',
   },
   coach: {
-    ph: 'Ask: plan my week, write a note, split a goal…', thinking: 'Thinking…', proposed: 'Proposed changes — review, then apply:', do: 'Apply', doAll: 'Apply all', applied: 'Applied ✓', someFailed: '{n} could not be applied (task/goal not found by name)', steps: 'steps', lines: 'lines', markDone: 'Finish', quick: [
+    chat: {
+      newChat: 'New chat', chats: 'Chats', memory: 'Memory', noChats: 'No chats yet', stop: 'Stop', copy: 'Copy', copied: 'Copied', again: 'Answer again', listen: 'Listen', stopped: 'You stopped this reply', saved: 'Saved to memory', cut: 'The reply was cut off',
+      hello: 'Hi, how can I help today?', helloSub: 'I know your jobs and projects, and I read their files and search the web when needed.', offline: 'The full assistant needs the Mac server. For now I answer from the app data only, without memory or files.',
+      ph: 'Write or talk…', tool: { WebSearch: 'Searching the web', Read: 'Reading', Glob: 'Browsing files', Grep: 'Searching files', projects_live: 'Checking the projects now', mail_list: 'Going through e-mail', mail_read: 'Reading a message', calendar: 'Checking the calendar' }, steps: 'Research steps', effort: { low: 'Quick', medium: 'Balanced', high: 'Deep thinking' }, models: { sonnet: 'Sonnet', opus: 'Opus', haiku: 'Haiku' },
+      quick: ['Plan my week around my jobs', 'Where does my time go between projects?', 'Which project is closest to income, and why?', 'Go through my e-mail: who waits for me?', 'Research the market of my main project', 'Arrange my day tomorrow'],
+      mail: { reply: 'Reply to', fresh: 'New message to', send: 'Send e-mail', sent: 'Sent', access: 'macOS has not allowed the Hayati server to read Mail yet (Full Disk Access).', gone: 'The original message could not be found', permission: 'Allow node to control Mail: System Settings → Privacy & Security → Automation, then send again.', unknown: 'Mail did not confirm the sending. Check the Sent folder before trying again.' },
+      delChat: 'Delete this chat? It cannot be restored.', delCard: 'Delete this from the memory? It cannot be restored.',
+    },
+    memory: {
+      hint: 'This is what the assistant knows about you. It stays on the Mac, outside the app sync, and is sent to Claude when you ask something. Edit or delete anything.', me: 'About me', how: 'How I like to be helped', facts: 'Learned from what you said', projects: 'My projects', add: 'Add something about you…', none: 'Nothing yet', off: 'The memory is on the Mac, and the server does not answer now.', updated: 'Updated',
+    },
+    ph: 'Ask: plan my week, write a note, split a goal…', thinking: 'Thinking…', proposed: 'Proposed changes — review, then apply:', via: { local: 'your subscription', claude: 'API key', service: 'fallback service', none: 'No AI connected — run npm run claude' }, do: 'Apply', doAll: 'Apply all', applied: 'Applied ✓', someFailed: '{n} could not be applied (task/goal not found by name)', steps: 'steps', lines: 'lines', markDone: 'Finish', quick: [
       'Plan tomorrow from my tasks and goals', 'Plan my next week', 'Write a note summarising my priorities now', 'Split my top goal into monthly and weekly goals',
       'Analyze my goals and tell me what I neglected', 'Analyze my spending and give recommendations', 'Which habits have slipped?', 'What are my strongest wins this month?',
       'Reveal the weak points in my life', 'What is the most important next step?', "Why don't I finish all my daily tasks?", 'How do I improve productivity based on my data?',
@@ -819,7 +861,7 @@ const en: Translations = {
     kolb: ['Yes', 'No', 'Somewhat', 'Not sure yet', 'Anxiety', 'Confidence', 'Lack of time', 'Poor preparation'],
     suggestAI: '✨ Suggest tasks for me', suggested: 'Suggestions', addAll: '➕ Add all', autoSplit: '✂️ Split every new task into subtasks automatically',
   },
-  web: { workspace: 'Workspace' },
+  web: { workspace: 'Workspace', newTask: 'Task', startTimer: 'Timer', favorites: 'Favorites' },
   pages: {
     title: 'Pages', sub: 'Notion-style notes and projects', newPage: 'New page', untitled: 'Untitled', addSub: 'Sub-page',
     empty: 'No pages yet — create the first one', placeholder: "Type, or press '/' for commands", titlePh: 'Untitled', subpages: 'Sub-pages',
@@ -834,6 +876,10 @@ const en: Translations = {
     tabs: { tasks: 'Tasks', goals: 'Goals & projects', habits: 'Habits', journal: 'Journal', pages: 'Pages' },
     cols: { title: 'Title', status: 'Status', level: 'Horizon', progress: 'Progress', due: 'Due', date: 'Date', time: 'Time', priority: 'Priority', list: 'List', streak: 'Streak', frequency: 'Repeat', active: 'Active', mood: 'Mood', energy: 'Energy', words: 'Words', parent: 'Inside', updated: 'Edited', blocks: 'Blocks', done: 'Done' },
     yes: 'Yes', no: 'No', daily: 'Daily', weekly: 'Set days',
+  },
+  board: {
+    groupBy: 'Columns by', groups: { status: 'Status', priority: 'Priority', due: 'Due date', goal: 'Goal', list: 'List' }, search: 'Search cards…', moveTo: 'Move to', add: 'Add task', newTask: 'Task name, then Enter', save: 'Add', fold: 'Collapse column', empty: 'Drag a card here', overLimit: 'Over the limit — finish before starting more', blocked: 'Blocked', h: 'h', m: 'm',
+    cols: { todo: 'To do', in_progress: 'In progress', waiting: 'Waiting / review', blocked: 'Blocked', done: 'Done', p_high: 'High', p_medium: 'Medium', p_low: 'Low', d_overdue: 'Overdue', d_today: 'Today', d_tomorrow: 'Tomorrow', d_week: 'This week', d_later: 'Later', d_none: 'No date', noGoal: 'No goal', inbox: 'Inbox' },
   },
   views: {
     list: 'List', board: 'Board', table: 'Table', groupBy: 'Group by:', groups: { section: 'When', priority: 'Priority', list: 'List' }, collapseAll: 'Collapse all', expandAll: 'Expand all',

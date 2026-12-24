@@ -104,7 +104,7 @@ function AppTabs() {
           headerStyle: { backgroundColor: c.bg },
           // a large title under a slim bar, the way a well-made phone app opens each place
           header: ({ options }) => (desk
-            ? <View><DeskHeader title={String(options.title ?? '')} />{route.name === 'pages' ? null : <DeskTitle title={String(options.title ?? '')} />}</View>
+            ? <View><DeskHeader title={String(options.title ?? '')} />{['pages', 'ai-coach'].includes(route.name) ? null : <DeskTitle title={String(options.title ?? '')} />}</View>
             : <LargeHeader title={String(options.title ?? '')} back={inner} />),
           headerTintColor: c.text,
           headerShadowVisible: false,
